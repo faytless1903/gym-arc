@@ -4193,7 +4193,7 @@ async function chainLookup(sample, q, ch){
   const prompt=`Der Nutzer hat bei ${ch.name} gegessen: """${q.trim()}"""
 Suche die offiziellen Nährwerte dieses Produkts von ${ch.name} Deutschland (bevorzugt die offizielle Website ${ch.site} bzw. das offizielle Nährwert-PDF; nur wenn dort nichts zu finden ist, eine andere verlässliche Quelle). Achte auf die genannte Größe/Stückzahl (z. B. 6, 9 oder 20 Nuggets; klein/mittel/groß). Mehrere Produkte (z. B. Menü mit Pommes und Getränk): alle zusammenzählen. Saucen/Dips nur, wenn genannt.
 Antworte NUR mit JSON: {"name":"kurzer Name inkl. Größe","kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl,"gramm":Zahl oder null,"offiziell":true/false,"quelle":"URL der verwendeten Seite","teile":[{"name":"…","kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}]}. "offiziell" nur true, wenn die Werte direkt von ${ch.name} stammen.`;
-  return await sample.json(prompt, {modelTier:"default", web:true});
+  return await sample.json(prompt, {modelTier:"quick", web:true});   // Haiku: liest nur Zahlen ab – Suchergebnisse sind ~30.000 Tokens, mit Sonnet ca. 10 Cent, mit Haiku ca. 2–3 Cent
 }
 async function foodTextSearch(){
   const q=($("fdQ")||{}).value||""; const meal=foodMeal;

@@ -316,6 +316,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .cp-n.kt-fresh:focus{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .cp-n:focus{background:var(--surface);box-shadow:0 0 0 2px var(--accent);padding:0 4px}
 .cp-t span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-t span.cp-m{font-size:13px;color:var(--ink);opacity:.85;font-variant-numeric:tabular-nums;margin-top:1px}
 .cp-g{display:flex;align-items:center;gap:3px;background:var(--surface);border-radius:10px;padding:0 8px;height:38px;box-shadow:inset 0 0 0 1px var(--line)}
 .cp-g input{width:46px;border:0;background:none;text-align:right;font-size:16px;font-weight:700;color:var(--ink);outline:none}
 .cp-g em{font-style:normal;font-size:13px;color:var(--muted)}
@@ -5351,13 +5352,14 @@ function sideDel(i){ const e=feSync(); if(!e) return; e.it.sides.splice(i,1); fo
 document.addEventListener("input", ev=>{ if(/^fe_(kcal|g|x)$/.test(ev.target.id)){ const t=$("feTot"); const e=UI.foodEdit; if(t&&e){ const k=num(($("fe_kcal")||{}).value)||0; t.textContent=Math.round(k+sumSides(e.it.sides).kcal)+" kcal"; } } });
 document.addEventListener("keydown", ev=>{ if(ev.target.id==="rccIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=rccSend]"); if(b) b.click(); } });
 document.addEventListener("keydown", ev=>{ if(ev.target.id==="fe_side" && ev.key==="Enter"){ ev.preventDefault(); sideAdd(); } });
+const cpMac = c => { const v=compVals(c); return `E ${r1(v.p)} g · K ${r1(v.c)} g · F ${r1(v.f)} g`; };
 function compBox(it){
   const L=it.comp||[];
-  return `<div class="fv-l">Bestandteile · Nährwerte aus dem BLS 4.0</div><div class="cp-list" id="cpList">${L.map((c,i)=>`<div class="cp-r"><div class="cp-t"><b>${esc(c.name)}</b><span>${c.bls?`BLS: ${esc(c.bn)}`:"nicht im BLS – Schätzung"}</span></div><label class="cp-g"><input id="fe_cg_${i}" inputmode="decimal" value="${r1(c.g)}" aria-label="Gramm ${esc(c.name)}"><em>g</em></label><em class="cp-k" id="cpk_${i}">${r1(compVals(c).kcal)}</em><button class="cp-x" data-act="cpDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}</div>
+  return `<div class="fv-l">Bestandteile · Nährwerte aus dem BLS 4.0</div><div class="cp-list" id="cpList">${L.map((c,i)=>`<div class="cp-r"><div class="cp-t"><b>${esc(c.name)}</b><span class="cp-m" id="cpm_${i}">${cpMac(c)}</span><span>${c.bls?`BLS: ${esc(c.bn)}`:"nicht im BLS – Schätzung"}</span></div><label class="cp-g"><input id="fe_cg_${i}" inputmode="decimal" value="${r1(c.g)}" aria-label="Gramm ${esc(c.name)}"><em>g</em></label><em class="cp-k" id="cpk_${i}">${r1(compVals(c).kcal)}</em><button class="cp-x" data-act="cpDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}</div>
     <p class="nu-hint" style="margin:6px 0 12px">Gramm anpassen – Kalorien und Nährwerte rechnen sich aus dem Bundeslebensmittelschlüssel.</p>`;
 }
 function cpRecalc(){ const e=UI.foodEdit; if(!e || !e.it.comp) return; const it=e.it;
-  it.comp.forEach((c,i)=>{ const el=$("fe_cg_"+i); const g=num(el&&el.value); if(g!=null && g>=0) c.g=g; const k=$("cpk_"+i); if(k) k.textContent=r1(compVals(c).kcal); });
+  it.comp.forEach((c,i)=>{ const el=$("fe_cg_"+i); const g=num(el&&el.value); if(g!=null && g>=0) c.g=g; const k=$("cpk_"+i); if(k) k.textContent=r1(compVals(c).kcal); const m=$("cpm_"+i); if(m) m.textContent=cpMac(c); });
   const t=compSum(it.comp); ["kcal","p","c","f"].forEach(k=>{ const el=$("fe_"+k); if(el) el.value=t[k]; it[k]=t[k]; }); { const sm=$("feSum"); if(sm) sm.innerHTML=sumRow("Nährwerte", t); }
   const tt=$("feTot"); if(tt) tt.textContent=Math.round(t.kcal+sumSides(it.sides).kcal)+" kcal"; }
 document.addEventListener("input", ev=>{ if(/^fe_cg_\d+$/.test(ev.target.id)) cpRecalc(); });

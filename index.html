@@ -4891,7 +4891,7 @@ async function coachSend(q){
   add("u", msg); const w=add("c wait","Claude denkt nach …");
   const sample=await getSample();
   if(!sample){ if(w) w.remove(); add("c","Claude ist hier gerade nicht erreichbar."); C.msgs.pop(); C.busy=false; return; }
-  const sys=`Du bist ein erfahrener Kraftsport- und Ernährungscoach in der App „Gym Arc“. Antworte auf Deutsch, konkret und knapp (meist 3–8 Sätze oder eine kurze Liste), mit Bezug auf die Daten unten. Rechne nach, statt zu schätzen. Keine medizinischen Diagnosen; bei Beschwerden zum Arzt raten. Wenn Daten fehlen, sag das kurz.\n\nDATEN DES NUTZERS:\n${C.ctx}`;
+  const sys=`Du bist ein erfahrener Kraftsport- und Ernährungscoach in der App „Gym Arc“. Antworte auf Deutsch und SEHR KURZ: höchstens 2–4 Sätze oder bis zu 4 kurze Stichpunkte, Antwort zuerst. Nur das, was für die Frage nötig ist – keine Einleitung, keine Zusammenfassung am Ende, keine Wiederholung der Daten des Nutzers, keine Zusatztipps ohne Anlass. Ausführlicher nur, wenn der Nutzer ausdrücklich danach fragt. Rechne nach, statt zu schätzen. Keine medizinischen Diagnosen; bei Beschwerden zum Arzt raten. Wenn Daten fehlen, sag das in einem Satz.\n\nDATEN DES NUTZERS:\n${C.ctx}`;
   const msgs=C.msgs.slice(-9).map((m,i)=>({role:m.role, content: i===0 ? sys+"\n\nFRAGE: "+m.content : m.content}));
   if(msgs[0].role!=="user") msgs.shift();
   try{

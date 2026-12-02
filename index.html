@@ -3096,19 +3096,21 @@ function bodyChart(list){
   let mn=Math.min(...all), mx=Math.max(...all); const pad=Math.max(.5,(mx-mn)*.15); mn-=pad; mx+=pad;
   const X=d=>pl+(new Date(d).getTime()-t0)/span*(W0-pl-pr), Y=v=>pt+(1-(v-mn)/(mx-mn))*(H0-pt-pb);
   const full = bodySorted(), cur = pts.filter(p=>!bodyOld(p));   // Ø-Linie nur über Messungen der aktuellen Basis
-  const avgOf = p => bodyOld(p) ? null : avg7(full, full.findIndex(f=>f.d===p.d));
-  const avgPts = (cur.length?cur:pts).map(p=>[X(p.d), Y(cur.length?avgOf(p):p.kg)]);
+  // Ø-Linie erst, wenn 7 Tage Messungen der aktuellen Basis vorliegen – vorher wäre es kein echter 7-Tage-Schnitt
+  const avgFrom = full.length ? (()=>{ const d=new Date(full[0].d+"T00:00:00"); d.setDate(d.getDate()+6); return todayKey(d); })() : "";
+  const avgOf = p => (bodyOld(p) || p.d<avgFrom) ? null : avg7(full, full.findIndex(f=>f.d===p.d));
+  const avgPts = cur.filter(p=>p.d>=avgFrom).map(p=>[X(p.d), Y(avgOf(p))]);
   const ticks=[mn+ (mx-mn)*.15, (mn+mx)/2, mx-(mx-mn)*.15];
   const fmtD=d=>{const x=new Date(d);return x.getDate()+"."+(x.getMonth()+1)+".";};
   return `<svg class="bchart" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Körpergewicht Verlauf">
     ${ticks.map(t=>`<line x1="${pl}" x2="${W0-pr}" y1="${Y(t)}" y2="${Y(t)}" class="bc-grid"/><text x="${pl-6}" y="${Y(t)+4}" class="bc-ax" text-anchor="end">${fmtNum(Math.round(t*10)/10)}</text>`).join("")}
     <text x="${pl}" y="${H0-6}" class="bc-ax">${fmtD(pts[0].d)}</text><text x="${W0-pr}" y="${H0-6}" class="bc-ax" text-anchor="end">${fmtD(pts[pts.length-1].d)}</text>
     <defs><linearGradient id="bcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-    <path d="${smoothPath(avgPts)} L${avgPts[avgPts.length-1][0]},${H0-pb} L${avgPts[0][0]},${H0-pb} Z" fill="url(#bcg)" stroke="none"/>
+    ${avgPts.length>1?`<path d="${smoothPath(avgPts)} L${avgPts[avgPts.length-1][0]},${H0-pb} L${avgPts[0][0]},${H0-pb} Z" fill="url(#bcg)" stroke="none"/>`:""}
     ${planPts.length===2?`<line x1="${pl+(planPts[0].t-t0)/span*(W0-pl-pr)}" y1="${Y(planPts[0].v)}" x2="${pl+(planPts[1].t-t0)/span*(W0-pl-pr)}" y2="${Y(planPts[1].v)}" class="bc-plan"/>`:""}
     ${tIn?`<line x1="${pl}" x2="${W0-pr}" y1="${Y(cs.targetKg)}" y2="${Y(cs.targetKg)}" class="bc-goal"/><text x="${W0-pr}" y="${Y(cs.targetKg)-5}" class="bc-ax bc-gt" text-anchor="end">Ziel ${fmtNum(cs.targetKg)} kg</text>`:""}
-    <path d="${smoothPath(avgPts)}" class="bc-avg"/>
-    ${pts.map((p,i)=>{ const o=bodyOld(p), a=avgOf(p); return `<circle cx="${X(p.d)}" cy="${Y(p.kg)}" r="4" class="bc-dot${o?" old":""}"/><rect x="${X(p.d)-10}" y="${pt}" width="20" height="${H0-pt-pb}" fill="transparent" data-bt="${fmtD(p.d)}: ${fmtNum(p.kg)} kg${o?" · alte Messung":a!=null?` · Ø7 ${fmtNum(Math.round(a*10)/10)} kg`:""}"/>`; }).join("")}
+    ${avgPts.length>1?`<path d="${smoothPath(avgPts)}" class="bc-avg"/>`:""}
+    ${pts.map((p,i)=>{ const o=bodyOld(p), a=avgOf(p); return `<circle cx="${X(p.d)}" cy="${Y(p.kg)}" r="4" class="bc-dot${o?" old":""}"/><rect x="${X(p.d)-10}" y="${pt}" width="20" height="${H0-pt-pb}" fill="transparent" data-bt="${fmtD(p.d)}: ${fmtNum(p.kg)} kg${o?" · alte Messung":a!=null?` · Ø7 ${fmtNum(Math.round(a*10)/10)} kg`:` · Ø7 ab ${fmtD(avgFrom)}`}"/>`; }).join("")}
   </svg>`;
 }
 /* Prognose aus dem echten Trend (Regression der letzten 21 Tage) im Vergleich zum Plan */

@@ -4093,6 +4093,9 @@ function dayTotals(k){
   return t;
 }
 function nuTargets(){ const r=nuCalc(NU()); return r? {kcal:r.kcal, p:r.protein, c:r.carbs, f:r.fat} : null; }
+/* Tagesziel inkl. Bewegungsausgleich aus Apple Health – überall gleich (Tracking, Details, Coach) */
+function dayTargets(k){ const T=nuTargets(); if(!T) return null; let HB=null; try{ HB=window.gymArcHealth ? window.gymArcHealth.day(k||todayKey()) : null; }catch(_){}
+  if(HB && HB.bonus){ T.kcal+=HB.bonus; T.c=Math.max(0, Math.round(T.c+HB.bonus/4)); T.bonus=HB.bonus; } return T; }
 /* Eiweiß-Lücke: passende Kombination aus Favoriten, Standard-Mahlzeiten und zuletzt Gegessenem */
 /* Kalorien-Woche: 7 Tage bis zum gewählten Tag, Ziellinie, Schnitt der erfassten Tage */
 function kcalWeek(k, T){
@@ -4128,9 +4131,8 @@ function proteinGapCard(t, T){
   return `<div class="pgap"><div class="pg-t"><b>Noch ${gap} g Eiweiß</b>${pl?`<span>z. B. ${esc(names)} (${pl.p} g)</span>`:""}</div>${pl?`<button class="pg-add" data-act="pgAdd" aria-label="Vorschlag als Snack eintragen">+</button>`:""}</div>`;
 }
 function renderTracking(){
-  const k = UI.foodDay || todayKey(); const d=foodDay(k); const t=dayTotals(k); const T=nuTargets();
-  // Apple Health (nur eigenständige App): Ziel an die Bewegung des Tages anpassen
-  const HB=(window.gymArcHealth && T) ? window.gymArcHealth.day(k) : null; if(HB && HB.bonus){ T.kcal+=HB.bonus; T.c=Math.max(0, Math.round(T.c+HB.bonus/4)); }
+  const k = UI.foodDay || todayKey(); const d=foodDay(k); const t=dayTotals(k); const T=dayTargets(k);   // inkl. Bewegungsausgleich (Apple Health)
+  const HB=(window.gymArcHealth && T) ? window.gymArcHealth.day(k) : null;
   const dt=new Date(k+"T12:00:00"); const isToday = k===todayKey();
   const lbl = isToday? "Heute" : (k===todayKey(new Date(Date.now()-864e5))? "Gestern" : dt.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}));
   // Kalorien: über dem Ziel = rot. Eiweiß/KH/Fett: Ziel erreicht = blau (mehr ist ok, solange die Kalorien passen)
@@ -4806,8 +4808,7 @@ function dayExtras(k){ const d=(S.food||{})[k]; const t={fib:0,sug:0,sfa:0,kcal:
   if(d) MEALS.forEach(([m])=>(d[m]||[]).forEach(it=>{ const x=xEntry(it); const kc=+it.kcal||0; XK.forEach(q=>t[q]+=x[q]); t.kcal+=kc; t.kn+=kc*x.cov; t.n++; if(x.cov>=.5) t.nk++; }));
   t.cov = t.kcal ? t.kn/t.kcal : 1; return t; }
 function nuDetail(){
-  const k=UI.foodDay||todayKey(); const t=dayTotals(k); const T=nuTargets(); const x=dayExtras(k); const d=(S.food||{})[k]||{};
-  const HB=(window.gymArcHealth && T) ? window.gymArcHealth.day(k) : null; if(T && HB && HB.bonus){ T.kcal+=HB.bonus; T.c=Math.max(0, Math.round(T.c+HB.bonus/4)); }
+  const k=UI.foodDay||todayKey(); const t=dayTotals(k); const T=dayTargets(k); const x=dayExtras(k); const d=(S.food||{})[k]||{};
   const kcalT=T?T.kcal:2000, fibT=30, sfaT=Math.round(kcalT*0.1/9);
   const row=(l,v,goal,unit,cls,sub,max)=>{ const pct=goal?Math.min(100,v/goal*100):0;
     const val = unit==="g" && v<10 ? Math.round(v*10)/10 : Math.round(v);
@@ -4832,10 +4833,10 @@ function nuDetail(){
 /* ---------- Coach: Chat mit Claude, der deine Daten kennt ---------- */
 function coachContext(){
   const L=[]; const f1=v=>fmtNum(Math.round(v*10)/10);
-  try{ const n=NU(); const T=nuTargets(); const c=cutStats();
+  try{ const n=NU(); const T=dayTargets(todayKey()); const c=cutStats();
     L.push(`Profil: ${n.sex==="f"||n.sex==="w"?"Frau":n.sex==="m"?"Mann":"Geschlecht unbekannt"}${n.age?`, ${n.age} Jahre`:""}${n.height?`, ${n.height} cm`:""}${bodyAvgNow()?`, Gewicht Ø 7 Tage ${f1(bodyAvgNow())} kg`:""}${n.kfa!=null?`, Körperfett ca. ${n.kfa} %`:""}.`);
     try{ const r=nuCalc(n); L.push(`Ernährungsziel: ${r?(r.mode==="cut"?"Abnehmen (Defizit)":r.mode==="bulk"?"Muskelaufbau (Überschuss "+r.surplus+" kcal)":"Gewicht halten"):"noch nicht festgelegt"}. Trainingsstil: ${toFail()?"jeder Satz bis Muskelversagen":"Sätze 1–2 Wdh vor dem Versagen beenden"}. Trainingstage pro Woche: ${trainDays()}.`); }catch(_){}
-    if(T) L.push(`Tagesziele: ${T.kcal} kcal, ${T.p} g Eiweiß, ${T.c} g Kohlenhydrate, ${T.f} g Fett.`);
+    if(T) L.push(`Tagesziele heute (genau so in der App angezeigt): ${T.kcal} kcal${T.bonus?` (inkl. ${T.bonus>0?"+":""}${T.bonus} kcal Bewegungsausgleich)`:""}, ${T.p} g Eiweiß, ${T.c} g Kohlenhydrate, ${T.f} g Fett.`);
     if(c && c.c) L.push(`Cut seit ${c.c.start}: Start ${f1(c.c.startKg)} kg, Ziel ${f1(c.c.targetKg)} kg, geplant ${f1(c.c.rate||n.rate||0.5)} kg/Woche.`);
   }catch(_){}
   try{ const k=todayKey(); const t=dayTotals(k); const x=dayExtras(k); const d=(S.food||{})[k]||{};

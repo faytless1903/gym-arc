@@ -713,6 +713,10 @@ html,body{overflow-x:clip}
 .bc-line{display:none;position:absolute;top:8px;bottom:24px;width:1.5px;margin-left:-.75px;background:var(--ink);opacity:.35;pointer-events:none;border-radius:1px}
 .bchart{width:100%;height:auto;display:block}
 .bc-grid{stroke:var(--line);stroke-width:1}
+.bc-vgrid{stroke:var(--line);stroke-width:1;opacity:.45}
+.bc-rng{display:flex;gap:4px;background:var(--tile);border-radius:12px;padding:3px;margin:4px 0 10px}
+.bc-rng button{flex:1;padding:7px 6px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.bc-rng button.on{background:var(--surface);color:var(--ink)}
 .bc-ax{fill:var(--muted);font-size:11.5px;font-weight:500;font-family:inherit;font-variant-numeric:tabular-nums}
 .bfc{background:var(--tile);border-radius:14px;padding:10px 12px;margin-top:10px}
 .bfc b{display:block;font-size:15px}
@@ -3080,9 +3084,19 @@ function smoothPath(P){ if(!P.length) return ""; let d=`M${P[0][0].toFixed(1)},$
     const c1=[p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6];
     d+=` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
   return d; }
+function bodyRangeSeg(list){
+  const nw=list.filter(p=>!bodyOld(p)), L=nw.length>=2?nw:list; if(L.length<2) return "";
+  if((new Date(L[L.length-1].d)-new Date(L[0].d))/864e5<=28) return "";
+  const cur=UI.bcRange||"3m";
+  return `<div class="bc-rng">${[["4w","4 Wochen"],["3m","3 Monate"],["all","Alles"]].map(([k,l])=>`<button class="${cur===k?"on":""}" data-act="bcRange" data-k="${k}">${l}</button>`).join("")}</div>`; }
 function bodyChart(list){
   if(list.length<2) return `<div class="bc-empty">Ab zwei Einträgen erscheint hier dein Verlauf.</div>`;
-  const pts = list.slice(-60);
+  // alte Messungen (vor dem Wechsel der Wiegeroutine) ausblenden, sobald genug neue da sind – sonst verzerren sie die Skala
+  const nw=list.filter(p=>!bodyOld(p)); let pts = nw.length>=2 ? nw : list;
+  // Zeitraum: Umschalter erscheint erst, wenn die Daten länger als 4 Wochen reichen
+  const daysAll=(new Date(pts[pts.length-1].d)-new Date(pts[0].d))/864e5;
+  const rg = daysAll>28 ? (UI.bcRange||"3m") : "all";
+  if(rg!=="all"){ const from=new Date(pts[pts.length-1].d+"T00:00:00"); from.setDate(from.getDate()-(rg==="4w"?27:91)); const f=todayKey(from); const q=pts.filter(p=>p.d>=f); if(q.length>=2) pts=q; }
   const W0=340,H0=170,pl=34,pr=10,pt=10,pb=22;
   const all = pts.map(p=>p.kg);
   const cs0 = cutStats(), cs = cs0 ? {...cs0.c, plan:cs0.plan, pace:cs0.pace} : null; const t0=new Date(pts[0].d).getTime(), t1=new Date(pts[pts.length-1].d).getTime(), span=Math.max(1,t1-t0);
@@ -3100,11 +3114,14 @@ function bodyChart(list){
   const avgFrom = full.length ? (()=>{ const d=new Date(full[0].d+"T00:00:00"); d.setDate(d.getDate()+6); return todayKey(d); })() : "";
   const avgOf = p => (bodyOld(p) || p.d<avgFrom) ? null : avg7(full, full.findIndex(f=>f.d===p.d));
   const avgPts = cur.filter(p=>p.d>=avgFrom).map(p=>[X(p.d), Y(avgOf(p))]);
-  const ticks=[mn+ (mx-mn)*.15, (mn+mx)/2, mx-(mx-mn)*.15];
+  // runde Achsenwerte (0,5 / 1 / 2 kg) und eine Markierung pro Woche (Montag)
+  const rngKg=mx-mn, stp=rngKg<=3.5?0.5:rngKg<=7?1:rngKg<=14?2:5; const ticks=[]; for(let v=Math.ceil(mn/stp)*stp; v<=mx+1e-9; v+=stp) ticks.push(Math.round(v*10)/10);
   const fmtD=d=>{const x=new Date(d);return x.getDate()+"."+(x.getMonth()+1)+".";};
+  const mons=[]; { const d=new Date(t0); d.setHours(0,0,0,0); while(d.getDay()!==1) d.setDate(d.getDate()+1); for(; d.getTime()<=t1; d.setDate(d.getDate()+7)) mons.push(new Date(d)); }
+  const every=Math.max(1, Math.ceil(mons.length/5)); const xT=mons.filter((_,i)=>i%every===0);
   return `<svg class="bchart" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Körpergewicht Verlauf">
-    ${ticks.map(t=>`<line x1="${pl}" x2="${W0-pr}" y1="${Y(t)}" y2="${Y(t)}" class="bc-grid"/><text x="${pl-6}" y="${Y(t)+4}" class="bc-ax" text-anchor="end">${fmtNum(Math.round(t*10)/10)}</text>`).join("")}
-    <text x="${pl}" y="${H0-6}" class="bc-ax">${fmtD(pts[0].d)}</text><text x="${W0-pr}" y="${H0-6}" class="bc-ax" text-anchor="end">${fmtD(pts[pts.length-1].d)}</text>
+    ${ticks.map(t=>`<line x1="${pl}" x2="${W0-pr}" y1="${Y(t)}" y2="${Y(t)}" class="bc-grid"/><text x="${pl-6}" y="${Y(t)+4}" class="bc-ax" text-anchor="end">${fmtNum(t)}</text>`).join("")}
+    ${xT.map(d=>{ const x=X(d); return `<line x1="${x}" x2="${x}" y1="${pt}" y2="${H0-pb}" class="bc-vgrid"/><text x="${x}" y="${H0-6}" class="bc-ax" text-anchor="${x<pl+14?"start":x>W0-pr-14?"end":"middle"}">${fmtD(d)}</text>`; }).join("")}
     <defs><linearGradient id="bcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${avgPts.length>1?`<path d="${smoothPath(avgPts)} L${avgPts[avgPts.length-1][0]},${H0-pb} L${avgPts[0][0]},${H0-pb} Z" fill="url(#bcg)" stroke="none"/>`:""}
     ${planPts.length===2?`<line x1="${pl+(planPts[0].t-t0)/span*(W0-pl-pr)}" y1="${Y(planPts[0].v)}" x2="${pl+(planPts[1].t-t0)/span*(W0-pl-pr)}" y2="${Y(planPts[1].v)}" class="bc-plan"/>`:""}
@@ -3156,7 +3173,7 @@ function renderBody(){
     </form>`}
     ${stats}
     ${bodyAll().length>=2?`<div class="vlegend" style="margin-top:14px"><span><i class="ld"></i>Tageswert</span><span><i class="la"></i>Ø 7 Tage</span>${cutActive()?`<span><i class="lpl"></i>Plan</span>`:""}${(()=>{ const c0=cutStats(); if(!c0) return ""; const c=c0.c; const m=Math.min(...list.slice(-60).map(x=>x.kg)); return c.targetKg<m-1.5?`<span class="lgoal">Ziel ${fmtNum(c.targetKg)} kg ↓</span>`:""; })()}</div>`:""}
-    <div class="bc-wrap">${bodyChart(bodyAll())}<div class="bc-tip"></div></div>
+    ${bodyRangeSeg(bodyAll())}<div class="bc-wrap">${bodyChart(bodyAll())}<div class="bc-tip"></div></div>
     ${bodyAll().length? `<details class="blist"><summary>Alle Einträge (${bodyAll().length})</summary>${bodyAll().reverse().map(x=>`<div><span>${new Date(x.d).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})}${bodyOld(x)?` <small style="color:var(--muted)">alte Messung</small>`:""}</span><span>${fmtNum(x.kg)} kg <button class="bdel" data-act="bodyDel" data-d="${x.d}" aria-label="Eintrag löschen">×</button></span></div>`).join("")}</details>`:""}
   </div>`;
 }
@@ -6275,6 +6292,7 @@ document.addEventListener("click", ev=>{
     case "stgOpen": stagModal(b.dataset.ex); break;
     case "rtToggle": { const n=NU(); n.useReal=!n.useReal; if(n.useReal) n.kcalAdj=0; saveNutri(); keepScrollHome(renderHome); toast(n.useReal?"Rechnet jetzt mit deinem echten Bedarf":"Rechnet wieder mit der Formel"); break; }
     case "progTab": UI.progTab=b.dataset.t; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } break;
+    case "bcRange": UI.bcRange=b.dataset.k; keepScrollHome(renderHome); break;
     case "bodyFix": { UI.bodyFix=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); el.select&&el.select(); }catch(_){ } },80); break; }
     case "bodyEdit": { UI.bodyEdit=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); }catch(_){ } },80); break; }
     case "goWeight": { closeModal(); UI.tab="progress"; UI.progTab="body"; UI.bodyEdit=true; renderHome(); setTimeout(()=>{ const el=$("bodyIn"); if(el){ el.scrollIntoView({block:"center", behavior:"smooth"}); setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(_){ } },350); } },50); break; }

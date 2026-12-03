@@ -6670,7 +6670,7 @@ function settingsModal(){
     <div class="fv-l">Darstellung</div>
     <div class="st-seg">${[["light","Hell"],["dark","Dunkel"],["auto","System"]].map(([k,l])=>`<button class="${t.mode===k?"on":""}" data-act="thMode" data-k="${k}">${l}</button>`).join("")}</div>
     <div class="fv-l">Farbe</div>
-    <div class="st-sw">${Object.entries(THEME_ACC).map(([k,a])=>`<button class="${t.acc===k?"on":""}" data-act="thAcc" data-k="${k}"><i style="background:${a[1]}"></i>${a[0]}</button>`).join("")}</div>
+    <div class="st-sw">${Object.entries(THEME_ACC).map(([k,a])=>`<button class="${t.acc===k?"on":""}" data-act="thAcc" data-k="${k}"><i style="background:${document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?(a[5]||a[3]):a[1]}"></i>${a[0]}</button>`).join("")}</div>
     <div class="fv-l" style="margin-top:18px">Trainingstage</div>
     <div class="st-days">${[[1,"Mo"],[2,"Di"],[3,"Mi"],[4,"Do"],[5,"Fr"],[6,"Sa"],[0,"So"]].map(([d,l])=>`<button class="${PLAN.days.includes(d)?"on":""}" data-act="stDay" data-d="${d}" aria-label="${WEEKDAYS[d]}">${l}</button>`).join("")}</div>
     <div class="fv-l" style="margin-top:18px">Sätze</div>

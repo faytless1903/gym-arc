@@ -1880,7 +1880,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
     const moved = PLAN.days.includes(d0.getDay()) && coveredByMove(d0);
     const tday = PLAN.days.includes(d0.getDay()) && !moved;
     const missed = tday && !h && i<day;
-    week += `<div class="week-day ${tday||(h&&!PLAN.days.includes(d0.getDay()))?"tday":"rday"}">${names[i]}<div class="dot ${h?"done":""} ${i===day?"today":""} ${missed?"missed":""}">${h? ({push:"Ps",pull:"Pl"}[h.workoutId]||((W(h.workoutId)||{}).name||"✓").slice(0,2)) : d0.getDate()}</div></div>`;
+    week += `<div class="week-day ${tday||(h&&!PLAN.days.includes(d0.getDay()))?"tday":"rday"}">${names[i]}<div class="dot ${h?"done":""} ${i===day?"today":""} ${missed?"missed":""}">${h? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="erledigt"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : d0.getDate()}</div></div>`;
   }
   const doneThisWeek = S.history.filter(x=>x.start>=monday.getTime()).length;
   // Nächstes Workout: abwechselnd zum zuletzt trainierten

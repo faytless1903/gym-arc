@@ -198,6 +198,7 @@ body.has-resume .home{padding-bottom:calc(var(--tb-h,64px) + 96px)}
 .hold-fill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--accent-fill);color:#fff;pointer-events:none;clip-path:inset(0 100% 0 0);white-space:nowrap}
 .hold-red{border-radius:18px}.hold-red .hold-fill{background:var(--warn)}
 .hold-btn.holding .hold-fill{clip-path:inset(0 0 0 0);transition:clip-path 3s linear}
+[data-hold="cancel"].holding .hold-fill{transition-duration:2s}
 .end-btn{background:var(--tile);color:var(--ink);font-weight:650;font-size:15px;border-radius:999px;padding:9px 16px}
 
 .pv-title{display:flex;align-items:center;gap:12px;margin-top:4px}
@@ -6158,7 +6159,7 @@ document.addEventListener("pointerdown", ev=>{
     try{ navigator.vibrate&&navigator.vibrate([30,40,30]); }catch(_){}
     if(bb && bb.dataset.hold==="shopClear"){ NU().shop=[]; saveNutri(); keepScrollHome(renderHome); toast("Einkaufsliste geleert"); return; }
     closeModal(); if(UI.ex) { UI.ex=null; $("exsheet").classList.remove("open"); $("scrim2").classList.remove("open"); }
-    if(bb && bb.dataset.hold==="cancel"){ cancel(); toast("Training verworfen"); } else finish(); }, 3000);
+    if(bb && bb.dataset.hold==="cancel"){ cancel(); toast("Training verworfen"); } else finish(); }, b.dataset.hold==="cancel" ? 2000 : 3000);   // Verwerfen: 2 s halten
 });
 ["pointerup","pointercancel"].forEach(t=>document.addEventListener(t, ()=>{ if(holdB) holdCancel(); }));
 document.addEventListener("pointerout", ev=>{ if(holdB && ev.target.closest("[data-hold]")===holdB && !holdB.contains(ev.relatedTarget)) holdCancel(); });

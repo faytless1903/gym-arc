@@ -631,7 +631,9 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .hw-rt{display:flex;justify-content:space-between;font-size:13px;color:rgba(160,190,255,.85);font-weight:600}
 .hw-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}.hw-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3D93FF,#1E7BFF);box-shadow:0 0 12px rgba(30,123,255,.6)}
 .hw-now{margin-top:14px;font-size:14px;color:#fff}.hw-now span{color:rgba(160,190,255,.75)}
-.hw-go{display:flex;align-items:center;justify-content:center;margin-top:14px;height:48px;border-radius:14px;background:#1E7BFF;font-weight:700;font-size:16px;color:#fff}
+.hw-go{position:relative;overflow:hidden;gap:10px;display:flex;align-items:center;justify-content:center;margin-top:14px;height:48px;border-radius:14px;background:#1E7BFF;font-weight:700;font-size:16px;color:#fff}
+.hw-go.rest{justify-content:space-between;padding:0 18px}.hw-go b{position:relative;font-weight:700}.hw-go em{position:relative;font-style:normal;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.hw-rest{position:absolute;inset:0;background:#3D93FF;transform-origin:left;transform:scaleX(var(--p));transition:transform 1s linear;opacity:.55}
 .hw-meta{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 14px;font-size:13.5px;color:var(--muted)}
 .hw-meta .link{font-size:14px;font-weight:600;color:var(--accent)}
 .hw-home .w-card .w-last{margin-top:2px}
@@ -1967,6 +1969,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
       <div class="hw-bar"><i style="width:${Math.max(2,pct)}%"></i></div>
       ${cur?`<div class="hw-now"><span>Jetzt:</span> <b>${esc(cur.name)}</b> · ${nr?"Satz "+nr:"Aufwärmen"}</div>`:`<div class="hw-now"><b>Alle Sätze erledigt</b></div>`}
       <span class="hw-go">Fortsetzen</span></div>`; };
+  setTimeout(()=>{ try{ heroRest(); }catch(_){} },0);
   const hero = heroW ? `<button class="hw" ${runW?'data-act="resumeHero"':`data-act="preview" data-w="${heroW.id}"`}>
       <div class="hw-l">${heroLbl}</div><div class="hw-n">${esc(heroW.name)}</div>
       <div class="hw-m">${nEx(heroW.exercises.length)}${runW?"":` · ca. ${estMin(heroW)} min`}</div>
@@ -2007,12 +2010,18 @@ function renderTabbar(){
 }
 // Rechts in der "… läuft"-Karte: laufende Satzpause als Countdown, sonst "Fortsetzen"
 function resumeTimer(){
+  heroRest();
   const r=$("resume"), box=r && r.querySelector("[data-rsr]"), bar=r && r.querySelector("[data-rsbar]"); if(!box) return;
   const left=restLeft(), on=left!=null && left>0;
   const html = on ? `<i>Satzpause</i><em>${fmtTime(Math.ceil(left))}</em>` : `<span>Fortsetzen</span>`;
   if(box._h!==html){ box.innerHTML=html; box._h=html; }
   if(bar){ const tot=(S.active&&S.active.restTotal)||S.settings.rest||1; bar.style.transform = `scaleX(${on ? Math.max(0,Math.min(1, left/tot)) : 0})`; }
 }
+/* Satzpause auch in der großen Trainingskarte anzeigen */
+function heroRest(){ const g=document.querySelector(".hw-go"); if(!g) return;
+  const left=restLeft(), on=left!=null && left>0; const tot=(S.active&&S.active.restTotal)||S.settings.rest||1;
+  const html = on ? `<span class="hw-rest" style="--p:${Math.max(0,Math.min(1,left/tot))}"></span><b>Satzpause</b><em>${fmtTime(Math.ceil(left))}</em>` : `Fortsetzen`;
+  if(g._h!==html){ g.innerHTML=html; g._h=html; g.classList.toggle("rest", on); } }
 function wColor(w){ return "var(--accent-fill)"; }
 function wColorOld(w){ const id=(w&&w.id||"")+"", n=((w&&w.name)||"").toLowerCase();
   if(id==="push"||n.includes("push")) return "var(--accent)";

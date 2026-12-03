@@ -15,7 +15,7 @@
     // Grundgerüst wie in der Artifact-Umgebung; Abstände zu Statusleiste/Home-Balken regelt die App selbst (sonst springt die Seite beim Tab-Wechsel)
     document.write('<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}' +
       /* Home-App: Leiste unten näher an den Rand, mit Abstand zum Home-Balken */
-      '.tabbar{padding-bottom:calc(max(env(safe-area-inset-bottom,0px) - 20px, 6px) + 4px)!important}' +
+      '.tabbar{padding-bottom:calc(max(env(safe-area-inset-bottom,0px) - 20px, 6px) + 11px)!important}' +
       /* Fenster als Blatt vom unteren Rand (wie iOS): kein schwarzer Streifen unten, weniger Abstand oben */
       ':root{--m-pb:0px}body .modal,body #bcScan{padding-left:0;padding-right:0;padding-top:8px}' +
       'body .modal-box,body #bcScan .bc-box{border-radius:26px 26px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}body .modal-box{max-height:calc(100dvh - var(--safe-t) - 8px)}' +

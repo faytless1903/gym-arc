@@ -650,6 +650,9 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .fd-meal{position:relative;padding:12px 14px}
 .fd-meal .fd-ic{position:absolute;top:12px;right:12px;margin:0;width:30px;height:30px}
 .fd-meal .fd-ic svg{width:17px;height:17px}
+.dl{display:block;overflow:hidden}.dl>span{display:flex;flex-wrap:wrap;margin-left:-15px;row-gap:1px}
+.dl i{font-style:normal;white-space:nowrap;margin-left:15px;position:relative}.dl i::before{content:"·";position:absolute;left:-10px}
+.ck-t .dl{font-size:inherit}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -4670,20 +4673,22 @@ function recPick(id, por){
 }
 /* ================= Kochen: Rezepte, Einkaufsliste, Cut-Empfehlungen ================= */
 const perP = (r,k) => Math.round((+r[k]||0)/(r.servings||1));
+/* Aufzählung mit „·“: Trennpunkte nie am Zeilenende – jedes Element bleibt zusammen, der Punkt am Zeilenanfang wird abgeschnitten */
+const dl = arr => `<span class="dl"><span>${arr.filter(Boolean).map(x=>`<i>${x}</i>`).join("")}</span></span>`;
 function renderCooking(){
   const t=UI.ckTab==="fav"?"fav":UI.ckTab==="kan"?"kan":"rec";
   const seg=`<div class="ck-seg">${[["rec","Rezepte"],["fav","Favoriten"],["kan","Kantine"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-act="ckTab" data-t="${k}">${l}</button>`).join("")}</div>`;
   if(t==="kan"){ const K=kanList();
     return `<div class="ck-h">${seg}<button class="pill-btn" data-act="kanEdit" data-id="">+ Neu</button></div>
-      ${K.length? `<div class="ck-list">${K.map(g=>`<button class="ck-card" data-act="kanEdit" data-id="${g.id}">${foodIc(g,"lunch")}<div class="ck-t"><b>${esc(g.name)}</b><span>${g.lab&&g.lab.length?g.lab.map(c=>`${r1(c.g)} g ${esc(c.name)}`).join(" · "):`E ${g.p} · K ${g.c} · F ${g.f}`}</span></div><em>${g.kcal}<small>kcal</small></em></button>`).join("")}</div>`
+      ${K.length? `<div class="ck-list">${K.map(g=>`<button class="ck-card" data-act="kanEdit" data-id="${g.id}">${foodIc(g,"lunch")}<div class="ck-t"><b>${esc(g.name)}</b>${dl(g.lab&&g.lab.length?g.lab.map(c=>`${r1(c.g)} g ${esc(c.name)}`):[`E ${g.p}`,`K ${g.c}`,`F ${g.f}`])}</div><em>${g.kcal}<small>kcal</small></em></button>`).join("")}</div>`
         : `<div class="empty">Noch keine Kantinen-Gerichte. Fotografierst du ein Essen im Kantinenbehälter, landet es automatisch hier – oder lege es selbst an.</div>`}`; }
   if(t==="fav"){ const F=favList();
     return `<div class="ck-h">${seg}<button class="pill-btn" data-act="favEdit" data-id="">+ Neu</button></div>
-      ${F.length? `<div class="ck-list">${F.map(f0=>{ const f={...f0, ...(f0.recipe?favLive(f0):{})}; return `<button class="ck-card" data-act="favEdit" data-id="${f.id}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc("star")}</span><div class="ck-t"><b>${esc(f.name)}${!f.p100&&!f0.labelPortion&&!(f.lab&&f.lab.length)&&!f0.recipe?` <i class="ck-dot" title="Ohne Nährwerttabelle oder Zutaten"></i>`:favOff(f)?` <i class="ck-dot" title="kcal passen nicht zu den Makros"></i>`:""}</b>${f0.daily&&f0.daily.m?`<span class="ck-daily">täglich · ${MEALS.find(x=>x[0]===f0.daily.m)[1]}${f0.daily.x>1?` · ${f0.daily.x}×`:""}</span>`:""}<span>${f0.recipe?"aus Rezept · ":""}${f.g?fmtNum(f.g)+" g · ":f.lab&&f.lab.length?"aus Zutaten · ":""}E ${f.p} · K ${f.c} · F ${f.f}</span></div><em>${f.kcal}<small>kcal</small></em></button>`; }).join("")}</div>`
+      ${F.length? `<div class="ck-list">${F.map(f0=>{ const f={...f0, ...(f0.recipe?favLive(f0):{})}; return `<button class="ck-card" data-act="favEdit" data-id="${f.id}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc("star")}</span><div class="ck-t"><b>${esc(f.name)}${!f.p100&&!f0.labelPortion&&!(f.lab&&f.lab.length)&&!f0.recipe?` <i class="ck-dot" title="Ohne Nährwerttabelle oder Zutaten"></i>`:favOff(f)?` <i class="ck-dot" title="kcal passen nicht zu den Makros"></i>`:""}</b>${f0.daily&&f0.daily.m?`<span class="ck-daily">täglich · ${MEALS.find(x=>x[0]===f0.daily.m)[1]}${f0.daily.x>1?` · ${f0.daily.x}×`:""}</span>`:""}${dl([f0.recipe?"aus Rezept":"", f.g?fmtNum(f.g)+" g":f.lab&&f.lab.length?"aus Zutaten":"", `E ${f.p}`, `K ${f.c}`, `F ${f.f}`])}</div><em>${f.kcal}<small>kcal</small></em></button>`; }).join("")}</div>`
         : `<div class="empty">Noch keine Favoriten. Tippe beim Eintragen auf ☆ – oder lege hier einen an.</div>`}`; }
   const L=recList();
   return `<div class="ck-h">${seg}<button class="pill-btn" data-act="recNew">+ Neu</button></div>
-    ${L.length? `<div class="ck-list">${L.map(r=>`<button class="ck-card" data-act="recView" data-id="${r.id}">${foodIc(r,"lunch")}<div class="ck-t"><b>${esc(r.name)}${favList().some(f=>f.recipe===r.id)?` <i class="ck-fav">★</i>`:""}</b><span>${r.servings} Portion${r.servings===1?"":"en"} · E ${perP(r,"p")} · K ${perP(r,"c")} · F ${perP(r,"f")}</span></div><em>${perP(r,"kcal")}<small>kcal/Port.</small></em></button>`).join("")}</div>`
+    ${L.length? `<div class="ck-list">${L.map(r=>`<button class="ck-card" data-act="recView" data-id="${r.id}">${foodIc(r,"lunch")}<div class="ck-t"><b>${esc(r.name)}${favList().some(f=>f.recipe===r.id)?` <i class="ck-fav">★</i>`:""}</b>${dl([`${r.servings} Portion${r.servings===1?"":"en"}`, `E ${perP(r,"p")}`, `K ${perP(r,"c")}`, `F ${perP(r,"f")}`])}</div><em>${perP(r,"kcal")}<small>kcal/Port.</small></em></button>`).join("")}</div>`
       : `<div class="empty">Noch keine Rezepte. Lege dein erstes Gericht an – Zutaten eintippen, einfügen oder abfotografieren.</div>`}`;
 }
 // Kalorien passen nicht zu den Makros (E/K ×4, F ×9)?

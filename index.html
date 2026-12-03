@@ -1955,7 +1955,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
     <div class="h-title">Training</div>
     <div class="h-sub">${WEEKDAYS[now.getDay()]}, ${now.toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</div>
     ${hero}
-    <div class="hw-meta"><span>${esc(PLAN.name)} · Woche ${weekNo()} · ${Math.min(doneThisWeek,99)}/${PLAN.days.length} Trainings</span><button class="link" data-act="tab" data-tab="history">Verlauf ›</button></div>
+    <div class="hw-meta"><span>${esc(PLAN.name)} · Woche ${weekNo()} · ${Math.min(doneThisWeek,99)}/${PLAN.days.length} Trainings</span><button class="pill-btn hist-open" data-act="tab" data-tab="history">${IC.clock}Verlauf</button></div>
     ${!PLAN.days.length && PLAN.workouts.length?`<div class="today-line" style="margin:0 2px 12px">${todayLine}</div>`:""}
     ${others.map(w=>{ const ld=lastWorkoutDate(w.id); const lh=S.history.find(x=>x.workoutId===w.id);
       return `<button class="w-card" data-act="preview" data-w="${w.id}">

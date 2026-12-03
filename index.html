@@ -385,6 +385,16 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .fa-three span svg{width:19px;height:19px;margin:0!important;vertical-align:0!important}
 .fa-three b{font-size:13.5px;font-weight:650;color:var(--ink)}
 .fa-three em{position:absolute;top:8px;right:8px;font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border-radius:999px;padding:1px 6px}
+.fa-c{display:flex;gap:8px;align-items:stretch;margin:14px 0 0}.fa-c .fq{flex:1;min-width:0;margin:0}
+.fa-cam{display:flex;width:48px;height:48px;flex-shrink:0;border-radius:14px;background:var(--accent);color:#fff;align-items:center;justify-content:center;cursor:pointer}
+.fa-cam svg{width:22px;height:22px;margin:0!important;vertical-align:0!important}
+.fa-c + #fqRes:not(:empty){margin:8px 0 14px}#fqRes:not(:empty) + .fa-tip{display:none}
+.fq-cl b{color:var(--accent)}.fq-cl em{color:var(--accent);font-size:20px}
+.fa-tip{font-size:12.5px;color:var(--muted);margin:8px 2px 14px}
+.fa-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fa-row button{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--tile);border-radius:14px;padding:12px 4px;min-width:0;color:var(--accent)}
+.fa-row svg{width:17px;height:17px;flex-shrink:0;margin:0!important;vertical-align:0!important}
+.fa-row b{font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fa-man{display:block;width:100%;text-align:center;color:var(--accent);font-weight:600;font-size:15px;padding:16px 0 4px}
 .fa-two button{display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:14px;padding:13px 12px;text-align:left}
 .fa-two span{display:flex;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent);align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
@@ -4188,8 +4198,8 @@ function qtyFromQuery(q, v){
 }
 function verifiedItem(v, grams){ const k=grams/100; const pv = grams===v.pack && v.packVals;
   return {name:v.name, parts:`${grams} ${v.unit}${grams===v.pack?" (ganze Packung)":""} · geprüft: ${v.sources}`, kcal:pv?pv.kcal:Math.round(v.per100.kcal*k), p:pv?pv.p:Math.round(v.per100.p*k), c:pv?pv.c:Math.round(v.per100.c*k), f:pv?pv.f:Math.round(v.per100.f*k), verified:v.ean, grams, p100:v.per100, pack:v.pack}; }
-function foodAddMenu(view){
-  const ml=MEALS.find(x=>x[0]===foodMeal)[1], back=`<button class="back-link" data-act="faView" data-v="">‹ ${ml} hinzufügen</button>`;
+function foodAddMenu(view, keep){
+  const ml=MEALS.find(x=>x[0]===foodMeal)[1], back=`<button class="back-link" data-act="faView" data-v="">‹ ${ml}</button>`;
   if(view==="fav"){ const F=favList();
     modal(`${back}<h3>Favoriten</h3>${F.length?`<div class="fa-list">${F.map(f=>`<button class="fa-it" data-act="favAdd" data-id="${f.id}"><div><b>${esc(f.name)}</b><span>E ${f.p} · K ${f.c} · F ${f.f}</span></div><em>${f.kcal}<small> kcal</small></em></button>`).join("")}</div>`:`<p class="nu-hint">Noch keine Favoriten. Beim Eintragen einer Mahlzeit auf „Als Favorit speichern“ tippen.</p>`}`); return; }
   if(view==="kan"){ const K=kanList();
@@ -4197,21 +4207,23 @@ function foodAddMenu(view){
   if(view==="rec"){ const R=recList();
     modal(`${back}<h3>Eigene Rezepte</h3><div class="fa-list">${R.map(r=>`<button class="fa-it" data-act="recPick" data-id="${r.id}"><div><b>${esc(r.name)}</b><span>${r.unit?esc(r.unit)+" · ":""}${perP(r,"p")} g Eiweiß pro Portion</span></div><em>${perP(r,"kcal")}<small> kcal</small></em></button>`).join("")}</div>
       <button class="m-btn" data-act="recNew" style="margin-top:10px">+ Neues Rezept</button>`); return; }
-  if(view==="text"){ UI.fdPhoto=null;
-    modal(`${back}<h3>Mit Claude ermitteln</h3>
+  if(view==="text"){ if(!keep) UI.fdPhoto=null;
+    modal(`${back}<h3>Foto auswerten</h3>
       <label class="fd-ph" id="fdPh"><input type="file" id="fdPhotoIn" accept="image/*" style="display:none"><span class="fd-ph-e"><i class="fd-ph-i">${svgIc("camera")}</i><b>Foto hinzufügen</b><small>optional · Mahlzeit oder Nährwerttabelle</small></span></label>
-      <label class="nu-f fd-q"><span>Was ist es?</span><div><textarea id="fdQ" rows="3" placeholder="z. B. Currywurst mit Pommes, große Portion"></textarea></div></label>
-      <p class="nu-hint">Mit Foto schätzt Claude die Mengen, deine Angaben haben Vorrang. Nährwerte aus dem BLS 4.0.</p>
+      <label class="nu-f fd-q"><span>Beschreibung</span><div><textarea id="fdQ" rows="3" placeholder="z. B. Currywurst mit Pommes, große Portion"></textarea></div></label>
+      <p class="nu-hint">Deine Angaben haben Vorrang vor dem Foto.</p>
       <button class="m-btn pri" data-act="foodText">Nährwerte ermitteln</button>`); return; }
-  modal(`<h3>${ml} hinzufügen</h3>
-    <div class="fq"><input id="fqIn" type="search" placeholder="Schon gegessen suchen" autocomplete="off" enterkeyhint="search"><div id="fqRes"></div></div>
-    <button class="fa-hero" data-act="faView" data-v="text"><span class="fa-hi">${svgIc("camera")}</span><div><b>Foto oder beschreiben</b><small>Claude erkennt Gericht und Nährwerte</small></div><i>›</i></button>
-    <div class="fa-three">
-      <button data-act="bcScan" data-to="food"><span>${BC_IC}</span><b>Barcode</b></button>
-      <button data-act="faView" data-v="fav"><span>${svgIc("star")}</span><b>Favoriten</b>${favList().length?`<em>${favList().length}</em>`:""}</button>
-      <button data-act="faView" data-v="rec"><span>${svgIc("pot")}</span><b>Rezepte</b>${recList().length?`<em>${recList().length}</em>`:""}</button>
+  modal(`<h3>${ml}</h3>
+    <div class="fa-c"><div class="fq"><input id="fqIn" type="search" placeholder="Was hast du gegessen?" autocomplete="off" enterkeyhint="search"></div>
+      <label class="fa-cam" aria-label="Foto"><input type="file" id="faCamIn" accept="image/*" style="display:none">${svgIc("camera")}</label></div>
+    <div id="fqRes"></div>
+    <p class="fa-tip">Frühere Einträge suchen oder neu beschreiben</p>
+    <div class="fa-row">
+      <button data-act="bcScan" data-to="food">${BC_IC}<b>Barcode</b></button>
+      <button data-act="faView" data-v="fav">${svgIc("star")}<b>Favoriten</b></button>
+      <button data-act="faView" data-v="rec">${svgIc("pot")}<b>Rezepte</b></button>
     </div>
-    <button class="fa-man" data-act="foodManual">Werte selbst eintragen</button>`);
+    <button class="fa-man" data-act="foodManual">Manuell eintragen</button>`);
 }
 /* Schon einmal erfasst? Dann Werte übernehmen statt Claude zu fragen (spart Kosten) */
 const foodNorm = s => String(s||"").toLowerCase().normalize("NFC").replace(/[^a-zäöüß0-9%,.]+/g," ").trim();
@@ -4233,8 +4245,8 @@ Suche die offiziellen Nährwerte dieses Produkts von ${ch.name} Deutschland (bev
 Antworte NUR mit JSON: {"name":"kurzer Name inkl. Größe","kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl,"gramm":Zahl oder null,"offiziell":true/false,"quelle":"URL der verwendeten Seite","teile":[{"name":"…","kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}]}. "offiziell" nur true, wenn die Werte direkt von ${ch.name} stammen.`;
   return await sample.json(prompt, {modelTier:"quick", web:true});   // Haiku: liest nur Zahlen ab – Suchergebnisse sind ~30.000 Tokens, mit Sonnet ca. 10 Cent, mit Haiku ca. 2–3 Cent
 }
-async function foodTextSearch(){
-  const q=($("fdQ")||{}).value||""; const meal=foodMeal;
+async function foodTextSearch(qArg){
+  const q=qArg!=null ? String(qArg) : (($("fdQ")||{}).value||""); const meal=foodMeal;
   if(!q.trim()){ toast("Bitte eintippen, was du gegessen hast"); return; }
   const v=findVerified(q); if(v){ foodEditor(verifiedItem(v, qtyFromQuery(q,v)), meal, -1); return; }
   const known=findKnownFood(q);
@@ -4330,12 +4342,13 @@ function foodIndex(){
 function fqResults(q){
   const s=String(q||"").toLowerCase().trim(); const idx=foodIndex().filter(o=>o.it);
   const row=(o,i)=>`<button class="fq-it" data-act="fqAdd" data-i="${i}"><div><b>${esc(o.it.name)}</b><span>E ${o.it.p} · K ${o.it.c} · F ${o.it.f}</span></div><em>${o.it.kcal}<small> kcal</small></em></button>`;
+  const cl=document.querySelector(".fa-c") ? `<button class="fq-it fq-cl" data-act="faClaude"><div><b>„${esc(String(q).trim())}“</b><span>Nährwerte mit Claude ermitteln</span></div><em>›</em></button>` : "";
   if(s.length<2){ UI.fqList=[]; return ""; }
   const words=s.split(/\s+/).filter(w=>w.length>=2 && !BLS_STOP.includes(w));
   const own=idx.map(o=>{ const n=o.it.name.toLowerCase(); if(!(words.length?words:[s]).every(w=>n.includes(w))) return null; return {...o, score:(n.startsWith(s)?100:0)+Math.min(30,o.n*3)+(o.fav?10:0)}; }).filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,8);
   UI.fqList=own.map(o=>o.it);
-  if(!own.length) return `<div class="fq-none">Noch nicht eingetragen – einmal über „Mit Claude: Foto oder Beschreibung“ hinzufügen, danach findest du es hier.</div>`;
-  return `<div class="fq-h">Schon gegessen</div>`+own.map(row).join("");
+  if(!own.length) return cl || `<div class="fq-none">Noch nicht eingetragen.</div>`;
+  return `<div class="fq-h">Schon gegessen</div>`+own.map(row).join("")+cl;
 }
 function favAddSection(){
   const F=favList(), R=recList();
@@ -5539,6 +5552,11 @@ document.addEventListener("keydown", ev=>{ if(ev.target.id==="shopIn" && ev.key=
 document.addEventListener("change", async ev=>{ if(ev.target.id!=="fdPhotoIn") return; const f=ev.target.files&&ev.target.files[0]; ev.target.value=""; if(!f) return;
   const thumb=await nuThumb(f); UI.fdPhoto={file:f, thumb}; const box=$("fdPh"); if(box){ box.classList.add("has"); box.querySelector(".fd-ph-e").innerHTML=`${thumb?`<img src="${thumb}" alt="">`:`<i class="fd-ph-i">${svgIc("camera")}</i>`}<b>Foto gewählt</b><small>Antippen zum Ändern</small>`; }
   const q=$("fdQ"); if(q) q.placeholder="Optional: was ist drauf? z. B. Hähnchen-Curry, Reis ca. 150 g"; });
+document.addEventListener("change", async ev=>{ if(ev.target.id!=="faCamIn") return; const f=ev.target.files&&ev.target.files[0]; ev.target.value=""; if(!f) return;
+  const q=(($("fqIn")||{}).value||"").trim(); const thumb=await nuThumb(f); UI.fdPhoto={file:f, thumb}; foodAddMenu("text", true);
+  const box=$("fdPh"); if(box){ box.classList.add("has"); box.querySelector(".fd-ph-e").innerHTML=`${thumb?`<img src="${thumb}" alt="">`:`<i class="fd-ph-i">${svgIc("camera")}</i>`}<b>Foto gewählt</b><small>Antippen zum Ändern</small>`; }
+  const d=$("fdQ"); if(d){ d.value=q; d.placeholder="Optional: was ist drauf? z. B. Hähnchen-Curry, Reis ca. 150 g"; } });
+document.addEventListener("keydown", ev=>{ if(ev.key==="Enter" && ev.target.id==="fqIn" && document.querySelector(".fa-c")){ ev.preventDefault(); const q=ev.target.value.trim(); if(!q) return; ev.target.blur(); if(UI.fqList && UI.fqList.length && foodNorm(UI.fqList[0].name)===foodNorm(q)){ const x=document.querySelector('[data-act="fqAdd"]'); if(x){ x.click(); return; } } foodTextSearch(q); } });
 document.addEventListener("change", ev=>{ if(ev.target.id==="foodPhoto"){ const f=ev.target.files && ev.target.files[0]; ev.target.value=""; foodPhotoAnalyze(f); } });
 
 /* ================= Mehrere Nutzer: Besitzer vs. neue Nutzer + Einrichtungs-Import ================= */
@@ -6275,6 +6293,7 @@ document.addEventListener("click", ev=>{
     case "foodDay": { const cur=new Date((UI.foodDay||todayKey())+"T12:00:00"); cur.setDate(cur.getDate()+(+b.dataset.d)); const k=todayKey(cur); if(k<=todayKey()){ UI.foodDay=k; renderHome(); } break; }
     case "foodAdd": { foodMeal=b.dataset.m; foodAddMenu(); break; }
     case "faView": foodAddMenu(b.dataset.v||null); break;
+    case "faClaude": { const q=(($("fqIn")||{}).value||"").trim(); if(q) foodTextSearch(q); break; }
     case "photoCancel": photoRun++; closeModal(); break;
     case "photoGo": photoGo(); break;
     case "blsPick": { const x=blsById(b.dataset.id); if(!x) break; const comp=[{name:x.n.split(",")[0].slice(0,40), g:100, bls:x.id, bn:x.n, k100:{kcal:x.kcal,p:x.p,c:x.c,f:x.f}}]; foodEditor({name:x.n.slice(0,60), ...compSum(comp), comp}, foodMeal, -1); setTimeout(()=>{ const g=$("fe_cg_0"); if(g){ g.focus(); } },300); break; }

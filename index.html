@@ -392,7 +392,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .fa-c + #fqRes:not(:empty){margin:8px 0 14px}#fqRes:not(:empty) + .fa-tip{display:none}
 .fq-cl b{color:var(--accent)}.fq-cl em{color:var(--accent);font-size:20px}
 .fa-tip{font-size:12.5px;color:var(--muted);margin:8px 2px 14px}
-.fa-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fa-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fa-row.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fa-row button{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--tile);border-radius:14px;padding:12px 4px;min-width:0;color:var(--accent)}
 .fa-row svg{width:17px;height:17px;flex-shrink:0;margin:0!important;vertical-align:0!important}
 .fa-row b{font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3907,7 +3907,7 @@ function renderNutrition(){
   if(!UI.nuTab) UI.nuTab = (n.targetKg||n.targetKfa) ? "track" : "goals";
   const sub = UI.nuTab;
   const head = `<div class="h-title">Ernährung</div>
-    <div class="rng nu-tabs">${[["goals","Ziele"],["track","Tracking"],["cook","Kochen"]].map(([k,l])=>`<button class="${sub===k?"on":""}" data-act="nuTab" data-t="${k}">${l}</button>`).join("")}</div>`;
+    <div class="rng nu-tabs">${[["goals","Ziele"],["track","Tracking"],["cook","Essen"]].map(([k,l])=>`<button class="${sub===k?"on":""}" data-act="nuTab" data-t="${k}">${l}</button>`).join("")}</div>`;
   if(sub==="track") return `<div class="home nu">${head}${renderCutCard(true)}${renderTracking()}</div>`;
   if(sub==="cook") return `<div class="home nu">${head}${renderCooking()}</div>`;
   const goal=r?r.goal:nuGoal(n, +n.kg, null);
@@ -4258,7 +4258,7 @@ function foodAddMenu(view, keep){
   if(view==="fav"){ const F=favList();
     modal(`${back}<h3>Favoriten</h3>${F.length?`<div class="fa-list">${F.map(f=>`<button class="fa-it" data-act="favAdd" data-id="${f.id}"><div><b>${esc(f.name)}</b><span>E ${f.p} · K ${f.c} · F ${f.f}</span></div><em>${f.kcal}<small> kcal</small></em></button>`).join("")}</div>`:`<p class="nu-hint">Noch keine Favoriten. Beim Eintragen einer Mahlzeit auf „Als Favorit speichern“ tippen.</p>`}`); return; }
   if(view==="kan"){ const K=kanList();
-    modal(`${back}<h3>Kantine</h3>${K.length?`<div class="fa-list">${K.map(g=>`<button class="fa-it" data-act="kanAdd" data-id="${g.id}"><div><b>${esc(g.name)}</b><span>E ${g.p} · K ${g.c} · F ${g.f}</span></div><em>${g.kcal}<small> kcal</small></em></button>`).join("")}</div>`:`<p class="nu-hint">Noch keine Kantinen-Gerichte. Trag ein Gericht per Foto mit Beschreibung ein und tippe im Ergebnis auf „In Kantine merken“.</p>`}`); return; }
+    modal(`${back}<h3>Kantine</h3>${K.length?`<div class="fa-list">${K.map(g=>`<button class="fa-it" data-act="kanAdd" data-id="${g.id}"><div><b>${esc(g.name)}</b><span>E ${g.p} · K ${g.c} · F ${g.f}</span></div><em>${g.kcal}<small> kcal</small></em></button>`).join("")}</div>`:`<p class="nu-hint">Noch keine Kantinen-Gerichte. Fotografierst du ein Essen im Kantinenbehälter, landet es automatisch hier.</p>`}`); return; }
   if(view==="rec"){ const R=recList();
     modal(`${back}<h3>Eigene Rezepte</h3><div class="fa-list">${R.map(r=>`<button class="fa-it" data-act="recPick" data-id="${r.id}"><div><b>${esc(r.name)}</b><span>${r.unit?esc(r.unit)+" · ":""}${perP(r,"p")} g Eiweiß pro Portion</span></div><em>${perP(r,"kcal")}<small> kcal</small></em></button>`).join("")}</div>
       <button class="m-btn" data-act="recNew" style="margin-top:10px">+ Neues Rezept</button>`); return; }
@@ -4273,10 +4273,11 @@ function foodAddMenu(view, keep){
       <label class="fa-cam" aria-label="Foto"><input type="file" id="faCamIn" accept="image/*" style="display:none">${svgIc("camera")}</label></div>
     <div id="fqRes"></div>
     <p class="fa-tip">Frühere Einträge suchen oder neu beschreiben</p>
-    <div class="fa-row">
+    <div class="fa-row ${kanList().length?"four":""}">
       <button data-act="bcScan" data-to="food">${BC_IC}<b>Barcode</b></button>
       <button data-act="faView" data-v="fav">${svgIc("star")}<b>Favoriten</b></button>
       <button data-act="faView" data-v="rec">${svgIc("pot")}<b>Rezepte</b></button>
+      ${kanList().length?`<button data-act="faView" data-v="kan">${svgIc("plate")}<b>Kantine</b></button>`:""}
     </div>
     <button class="fa-man" data-act="foodManual">Manuell eintragen</button>`);
 }
@@ -4361,6 +4362,9 @@ function kanList(){ const n=NU(); n.canteen=n.canteen||[]; return n.canteen; }
 function kanAdd(id){ const g=kanList().find(x=>x.id===id); if(!g) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
   d[foodMeal].push({...pickVals(g), ...(g.lab&&g.lab.length?{comp:g.lab.map(c=>({...c, k100:{...c.k100}}))}:{}), kantine:g.id, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(g.name+" eingetragen");
   if(UI.mealOpen===foodMeal) mealOpen(foodMeal); }
+function kanUpsert(it){ const L=kanList(); const nm=String(it.name||"Kantinen-Gericht").slice(0,60); const ex=L.find(x=>(x.name||"").toLowerCase()===nm.toLowerCase());
+  const val={name:nm, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:String(it.parts||"").slice(0,200), ...(it.comp&&it.comp.length?{lab:it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})}))}:{})};
+  if(ex) Object.assign(ex, val); else L.unshift({id:"kn"+Date.now().toString(36), ...val}); saveNutri(); return !ex; }
 function kanFromFood(){ const e=UI.foodEdit; if(!e) return; const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
   const it={...e.it, name:g("name").trim()||e.it.name||"Kantinen-Gericht", kcal:num(g("kcal"))||e.it.kcal||0, p:num(g("p"))||e.it.p||0, c:num(g("c"))||e.it.c||0, f:num(g("f"))||e.it.f||0};
   const L=kanList(); const ex=L.find(x=>(x.name||"").toLowerCase()===it.name.toLowerCase());
@@ -4646,12 +4650,12 @@ function recPick(id, por){
 /* ================= Kochen: Rezepte, Einkaufsliste, Cut-Empfehlungen ================= */
 const perP = (r,k) => Math.round((+r[k]||0)/(r.servings||1));
 function renderCooking(){
-  const t=UI.ckTab==="fav"?"fav":"rec";
-  const seg=`<div class="ck-seg">${[["rec","Rezepte"],["fav","Favoriten"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-act="ckTab" data-t="${k}">${l}</button>`).join("")}</div>`;
+  const t=UI.ckTab==="fav"?"fav":UI.ckTab==="kan"?"kan":"rec";
+  const seg=`<div class="ck-seg">${[["rec","Rezepte"],["fav","Favoriten"],["kan","Kantine"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-act="ckTab" data-t="${k}">${l}</button>`).join("")}</div>`;
   if(t==="kan"){ const K=kanList();
     return `<div class="ck-h">${seg}<button class="pill-btn" data-act="kanEdit" data-id="">+ Neu</button></div>
       ${K.length? `<div class="ck-list">${K.map(g=>`<button class="ck-card" data-act="kanEdit" data-id="${g.id}">${foodIc(g,"lunch")}<div class="ck-t"><b>${esc(g.name)}</b><span>${g.lab&&g.lab.length?g.lab.map(c=>`${r1(c.g)} g ${esc(c.name)}`).join(" · "):`E ${g.p} · K ${g.c} · F ${g.f}`}</span></div><em>${g.kcal}<small>kcal</small></em></button>`).join("")}</div>`
-        : `<div class="empty">Noch keine Kantinen-Gerichte. Trag ein Gericht ein (z. B. per Foto mit Beschreibung) und tippe dann auf „In Kantine merken“ – oder lege es hier an.</div>`}`; }
+        : `<div class="empty">Noch keine Kantinen-Gerichte. Fotografierst du ein Essen im Kantinenbehälter, landet es automatisch hier – oder lege es selbst an.</div>`}`; }
   if(t==="fav"){ const F=favList();
     return `<div class="ck-h">${seg}<button class="pill-btn" data-act="favEdit" data-id="">+ Neu</button></div>
       ${F.length? `<div class="ck-list">${F.map(f0=>{ const f={...f0, ...(f0.recipe?favLive(f0):{})}; return `<button class="ck-card" data-act="favEdit" data-id="${f.id}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc("star")}</span><div class="ck-t"><b>${esc(f.name)}${!f.p100&&!f0.labelPortion&&!(f.lab&&f.lab.length)&&!f0.recipe?` <i class="ck-dot" title="Ohne Nährwerttabelle oder Zutaten"></i>`:favOff(f)?` <i class="ck-dot" title="kcal passen nicht zu den Makros"></i>`:""}</b>${f0.daily&&f0.daily.m?`<span class="ck-daily">täglich · ${MEALS.find(x=>x[0]===f0.daily.m)[1]}${f0.daily.x>1?` · ${f0.daily.x}×`:""}</span>`:""}<span>${f0.recipe?"aus Rezept · ":""}${f.g?fmtNum(f.g)+" g · ":f.lab&&f.lab.length?"aus Zutaten · ":""}E ${f.p} · K ${f.c} · F ${f.f}</span></div><em>${f.kcal}<small>kcal</small></em></button>`; }).join("")}</div>`
@@ -5199,7 +5203,7 @@ function shopPicker(cat){
   if(cat==="rec"){
     modal(`<button class="back-link" data-act="shopPick">‹ Kategorien</button><h3>Rezepte</h3>
       ${R.length? R.map(r=>{ const n=(r.ingredients||"").split(/\n+/).filter(l=>l.trim()).length; return `<button class="sp-cat" data-act="shopPick" data-c="r:${r.id}"><span>${svgIc("pot")}</span><div><b>${esc(r.name)}</b><small>${n} Zutaten · ${String(r.servings).replace(".",",")} Portion${r.servings===1?"":"en"}</small></div><i>›</i></button>`; }).join("")
-        : `<p>Noch keine Rezepte. Lege sie unter Ernährung → Kochen an.</p>`}`);
+        : `<p>Noch keine Rezepte. Lege sie unter Ernährung → Essen an.</p>`}`);
     return;
   }
   modal(`<h3>Zur Einkaufsliste hinzufügen</h3>
@@ -5392,7 +5396,7 @@ async function foodPhotoRun(file, meal, thumb, desc){
   step(desc?"Mahlzeit wird analysiert …":"Foto wird gelesen …", desc?esc(desc):"Nährwerttabelle oder Mahlzeit?");
   try{
     const blob = await nuShrink(file);
-    const MEAL_PROMPT = `Analysiere das Foto einer Mahlzeit (${MEALS.find(x=>x[0]===meal)[1]}). ${desc?`WICHTIG – Angabe des Nutzers zum Foto (hat Vorrang vor deiner Bilderkennung, genannte Mengen exakt übernehmen): """${desc}""". `:""}Erkenne die Lebensmittel, schätze realistische Portionsgrößen in Gramm und berechne die Nährwerte mit gängigen Nährwerttabellen. MASSSTAB: Liegt Besteck im Bild, nutze es als Referenz – Tafelgabel ca. 19,5 cm lang (Zinkenbreite ca. 2,5 cm), Esslöffel ca. 19 cm, Messer ca. 22 cm, Teelöffel ca. 13 cm. Miss daran Länge und Breite jedes Bestandteils und leite das Gewicht über eine realistische Höhe/Dicke ab (gegartes Fleischstück meist 1–1,5 cm dick). Ohne Besteck: Teller ~26 cm, Kantinen-/To-go-Behälter meist ca. 20–23 × 15–17 cm. Kantinen- und Behälterportionen eher vorsichtig schätzen (Fleisch gegart typischerweise 100–150 g, Beilage 120–200 g), nicht großzügig. Gramm immer als gegartes/verzehrfertiges Gewicht angeben. Bist du bei einer Menge oder einem Nährwert unsicher, nimm die MITTE der plausiblen Spanne (z. B. Fleisch 100–130 g → 115 g) – weder das Minimum noch das Maximum.${meal==="lunch" && (d=>d>=1&&d<=5)(new Date().getDay()) ? ` KANTINE: Das ist ein Mittagessen aus der Kantine (Werktag). Eine ganze Kantinenportion hat erfahrungsgemäß 550–900 kcal – liegt deine Summe außerhalb, prüfe die Mengen (Sauce, Fett zum Braten, Beilage) noch einmal. Ist das Essen auf dem Foto schon angegessen (Reste, halbe Knödel, angeschnittenes Fleisch), schätze die VOLLE ursprüngliche Portion, nicht den Rest – außer der Nutzer schreibt ausdrücklich etwas anderes.` : ""}${photoCalib()} Antworte NUR mit JSON: {"name":"kurzer deutscher Name","kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl,"gramm":Zahl,"komponenten":[{"name":"…","gramm":Zahl,"zubereitung":"…","suche":["…"],"kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}]}. Grammangaben für Makros. "gramm" = geschätztes Gesamtgewicht der Mahlzeit auf dem Foto in g. Bei einer Mahlzeit (kein Etikett) zusätzlich "komponenten": ${BLS_PROMPT_COMP} Die Gramm je Bestandteil sorgfältig am Foto schätzen. Wenn kein Essen erkennbar ist: {"name":null}.`;
+    const MEAL_PROMPT = `Analysiere das Foto einer Mahlzeit (${MEALS.find(x=>x[0]===meal)[1]}). ${desc?`WICHTIG – Angabe des Nutzers zum Foto (hat Vorrang vor deiner Bilderkennung, genannte Mengen exakt übernehmen): """${desc}""". `:""}Erkenne die Lebensmittel, schätze realistische Portionsgrößen in Gramm und berechne die Nährwerte mit gängigen Nährwerttabellen. MASSSTAB: Liegt Besteck im Bild, nutze es als Referenz – Tafelgabel ca. 19,5 cm lang (Zinkenbreite ca. 2,5 cm), Esslöffel ca. 19 cm, Messer ca. 22 cm, Teelöffel ca. 13 cm. Miss daran Länge und Breite jedes Bestandteils und leite das Gewicht über eine realistische Höhe/Dicke ab (gegartes Fleischstück meist 1–1,5 cm dick). Ohne Besteck: Teller ~26 cm, Kantinen-/To-go-Behälter meist ca. 20–23 × 15–17 cm. Kantinen- und Behälterportionen eher vorsichtig schätzen (Fleisch gegart typischerweise 100–150 g, Beilage 120–200 g), nicht großzügig. Gramm immer als gegartes/verzehrfertiges Gewicht angeben. Bist du bei einer Menge oder einem Nährwert unsicher, nimm die MITTE der plausiblen Spanne (z. B. Fleisch 100–130 g → 115 g) – weder das Minimum noch das Maximum.${meal==="lunch" && (d=>d>=1&&d<=5)(new Date().getDay()) ? ` KANTINE: Das ist ein Mittagessen aus der Kantine (Werktag). Eine ganze Kantinenportion hat erfahrungsgemäß 550–900 kcal – liegt deine Summe außerhalb, prüfe die Mengen (Sauce, Fett zum Braten, Beilage) noch einmal. Ist das Essen auf dem Foto schon angegessen (Reste, halbe Knödel, angeschnittenes Fleisch), schätze die VOLLE ursprüngliche Portion, nicht den Rest – außer der Nutzer schreibt ausdrücklich etwas anderes.` : ""}${photoCalib()} BEHÄLTER: Setze "kantine":true, wenn das Essen erkennbar in einem Kantinen-Behälter liegt (eckige Mehrweg- oder Einweg-Menüschale mit Fächern/Deckelrand, wie Kantinen sie ausgeben), sonst false. Antworte NUR mit JSON: {"name":"kurzer deutscher Name","kantine":true/false,"kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl,"gramm":Zahl,"komponenten":[{"name":"…","gramm":Zahl,"zubereitung":"…","suche":["…"],"kcal":Zahl,"protein":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}]}. Grammangaben für Makros. "gramm" = geschätztes Gesamtgewicht der Mahlzeit auf dem Foto in g. Bei einer Mahlzeit (kein Etikett) zusätzlich "komponenten": ${BLS_PROMPT_COMP} Die Gramm je Bestandteil sorgfältig am Foto schätzen. Wenn kein Essen erkennbar ist: {"name":null}.`;
     let res=null;
     if(!desc){
     // EINE Anfrage: Claude erkennt selbst, ob Nährwerttabelle oder Mahlzeit (spart die frühere zweite Bildanfrage)
@@ -5418,10 +5422,11 @@ B) Eine Mahlzeit oder ein Lebensmittel ohne Nährwerttabelle: ${MEAL_PROMPT} Erg
       step("Nährwerte aus dem BLS …", esc(res.komponenten.map(k=>k.name).join(", ")));
       const comp=await blsResolve(sample, res.komponenten);
       if(!live()) return;
-      if(comp.length){ Object.assign(it, compSum(comp), {comp, parts:""}); foodEditor(it, meal, -1); return; }
+      if(comp.length){ Object.assign(it, compSum(comp), {comp, parts:""}); }
     }
-    const gEst=Math.round(+res.gramm); if(gEst>20 && it.kcal>0){ it.p100={kcal:it.kcal*100/gEst, p:it.p*100/gEst, c:it.c*100/gEst, f:it.f*100/gEst}; it.grams=gEst; it.estG=gEst; }
-    foodEditor(it, meal, -1);
+    if(!it.comp){ const gEst=Math.round(+res.gramm); if(gEst>20 && it.kcal>0){ it.p100={kcal:it.kcal*100/gEst, p:it.p*100/gEst, c:it.c*100/gEst, f:it.f*100/gEst}; it.grams=gEst; it.estG=gEst; } }
+    let kmsg; if(res.kantine===true || res.kantine==="true"){ try{ const neu=kanUpsert(it); kmsg=`Kantinenbehälter erkannt – ${neu?"unter Essen › Kantine gespeichert":"Gericht unter Essen › Kantine aktualisiert"}.`; }catch(_){} }
+    foodEditor(it, meal, -1, kmsg);
   }catch(err){
     if(!live()) return;
     foodEditor({name:"", kcal:0, p:0, c:0, f:0}, meal, -1, err && err.code==="timeout" ? "Claude hat zu lange gebraucht – versuch es mit dem Foto nochmal oder trag die Werte selbst ein." : err && err.code==="not_granted" ? "Die Analyse wurde nicht erlaubt – trag die Werte selbst ein." : "Analyse fehlgeschlagen – trag die Werte selbst ein oder versuch es später nochmal.");
@@ -6476,7 +6481,7 @@ document.addEventListener("click", ev=>{
       const F=favList(); const sidF = e.it.sid && String(e.it.sid).startsWith("fav-") ? F.find(x=>"fav-"+x.id===e.it.sid) : null;
       let f = sidF || F.find(x=>(x.name||"").toLowerCase().trim()===it.name.toLowerCase().trim());
       if(b.dataset.on==="1"){ if(!f){ f={id:"fv"+Date.now().toString(36), ...pickVals(it)}; if(e.it.recipe) f.recipe=e.it.recipe; F.unshift(f); }
-        f.daily={m:e.meal, x:+e.it.amt||1}; e.it.sid="fav-"+f.id; toast(it.name+" wird ab jetzt täglich eingetragen (Kochen → Favoriten)"); }
+        f.daily={m:e.meal, x:+e.it.amt||1}; e.it.sid="fav-"+f.id; toast(it.name+" wird ab jetzt täglich eingetragen (Essen → Favoriten)"); }
       else { if(f) f.daily=null; toast(it.name+" wird nicht mehr automatisch eingetragen"); }
       saveNutri(); if(e.idx<0 || b.dataset.on==="1") foodSave(); else { closeModal(); keepScrollHome(renderHome); } break; }
     case "foodDel": foodDel(); break;

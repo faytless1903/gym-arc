@@ -589,6 +589,22 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .skel-t{height:40px;width:58%;border-radius:12px;margin:8px 0 10px}
 .skel-s{height:16px;width:38%;border-radius:8px;margin-bottom:26px}
 @keyframes shim{to{transform:translateX(100%)}}
+
+/* Satz-Karten (Variante 2) */
+.set-r{display:flex!important;align-items:center;gap:10px;background:var(--tile);border-radius:16px;padding:10px 10px 10px 14px;margin-bottom:8px}
+.set-r.active{background:var(--accent-soft)}
+.set-r .num{width:66px;height:auto;flex-shrink:0;justify-content:flex-start;font-size:13px;font-weight:700;font-stretch:normal;color:var(--muted)}
+.set-r.warm .num{font-size:13px}
+.set-r .sv{flex:1;min-width:0;display:flex;align-items:baseline;gap:5px}
+.set-r .sv small{font-size:12.5px;color:var(--muted);font-weight:600}
+.set-r .sv .sx{color:var(--muted);font-size:17px;margin:0 1px}
+.set-r input,.set-r.warm input{width:62px;height:44px;font-size:22px;font-weight:800;border-radius:11px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:0 2px}
+.set-r.active input{background:var(--surface)}
+.set-r.done input{background:transparent}
+.chk,.set-r.warm .chk{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.chk svg{width:20px;height:20px}
+.set-r.active .chk{background:transparent}
+.set-r.done .chk{box-shadow:none}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -2458,10 +2474,10 @@ function activeIdx(x){ return x.sets.findIndex(s=>!s.done); }
 function setRow(e, s, i, label, isActive, warm, locked){
   const rm = warm ? null : repMax(num(s.kg), num(s.reps), e.reps);
   return `<div class="set-r ${s.done?"done":""} ${s.skip?"skip":""} ${isActive?"active":""} ${warm?"warm":""} ${UI.pop && UI.pop===(warm?"w:":"")+e.id+":"+i?"pop":""}">
-    <div class="num">${label}</div>
-    <input type="text" inputmode="decimal" placeholder="${e.equip==="Körpergewicht"?"0":"–"}" value="${fmtNum(num(s.kg))}" data-in="kg" data-i="${i}" ${warm?'data-warm="1"':""}>
-    <input type="text" inputmode="numeric" placeholder="${e.reps}" value="${s.reps??""}" data-in="reps" data-i="${i}" ${warm?'data-warm="1"':""}>
-    <div class="rm" data-rm="${warm?"w":i}">${rm==null?"–":fmtNum(rm)}</div>
+    <div class="num">${warm?"Aufwärmen":"Satz "+label}</div>
+    <div class="sv"><input type="text" inputmode="decimal" placeholder="${e.equip==="Körpergewicht"?"0":"–"}" value="${fmtNum(num(s.kg))}" data-in="kg" data-i="${i}" ${warm?'data-warm="1"':""}><small>kg</small><span class="sx">×</span>
+    <input type="text" inputmode="numeric" placeholder="${e.reps}" value="${s.reps??""}" data-in="reps" data-i="${i}" ${warm?'data-warm="1"':""}><small>Wdh</small></div>
+    <div class="rm" data-rm="${warm?"w":i}" hidden>${rm==null?"–":fmtNum(rm)}</div>
     <button class="chk ${locked?"locked":""}" data-act="${warm?"checkWarm":"check"}" data-i="${i}" aria-label="${s.skip?"Übersprungen – rückgängig":"Satz abhaken"}">${s.skip?"Skip":IC.check}</button>
   </div>`;
 }
@@ -2502,8 +2518,7 @@ function _renderEx(){
       ${isBlocked(e.id) ? `<button class="block-wide" data-act="blockEx" data-ex="${e.id}">Gerät belegt – andere Übung vorschlagen</button>` : ""}
       ${recCard(e)}
       <div class="sets">
-        <div class="set-h"><span>#</span><span>KG</span><span>WDH</span><span>${e.reps}RM</span><span></span></div>
-        ${(x.wu||[]).length? `<div class="wu-h">Aufwärmsatz · danach 1:30 Pause</div>`+x.wu.map((s,i)=>setRow(e,s,i,"A",false,true,false)).join("")+`<div class="wu-h">Arbeitssätze</div>` : ""}
+        ${(x.wu||[]).length? x.wu.map((s,i)=>setRow(e,s,i,"A",false,true,false)).join("") : ""}
         ${x.sets.map((s,i)=>{ const lastDone = ai===-1 ? x.sets.length-1 : ai-1; return setRow(e,s,i,i+1,i===ai,false, s.done ? i!==lastDone : i!==ai) ; }).join("")}
         ${ai!==-1 ? `<div class="skip-row"><button data-act="skipSet">Satz überspringen</button>${x.sets.filter(s=>!s.done).length>1?`<button data-act="skipEx">Übung überspringen</button>`:""}</div>` : ""}
       </div>

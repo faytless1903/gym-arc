@@ -374,6 +374,18 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .fq-it:active{background:var(--line)}
 .fq-h{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:9px 14px 3px}
 .fa-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 14px}
+.fa-hero{display:flex;align-items:center;gap:12px;width:100%;background:var(--accent);color:#fff;border-radius:18px;padding:14px 16px;text-align:left;margin:2px 0 10px}
+.fa-hero .fa-hi{display:flex;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);align-items:center;justify-content:center;flex-shrink:0}
+.fa-hero .fa-hi svg{width:22px;height:22px}
+.fa-hero div{flex:1;min-width:0}.fa-hero b{display:block;font-size:16.5px;font-weight:700}.fa-hero small{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.fa-hero i{font-style:normal;font-size:24px;opacity:.8}
+.fa-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fa-three button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--tile);border-radius:16px;padding:14px 4px 12px;min-width:0}
+.fa-three span{display:flex;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);align-items:center;justify-content:center}
+.fa-three span svg{width:19px;height:19px;margin:0!important;vertical-align:0!important}
+.fa-three b{font-size:13.5px;font-weight:650;color:var(--ink)}
+.fa-three em{position:absolute;top:8px;right:8px;font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border-radius:999px;padding:1px 6px}
+.fa-man{display:block;width:100%;text-align:center;color:var(--accent);font-weight:600;font-size:15px;padding:16px 0 4px}
 .fa-two button{display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:14px;padding:13px 12px;text-align:left}
 .fa-two span{display:flex;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent);align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
 .fa-two span svg{width:17px;height:17px}
@@ -4193,9 +4205,13 @@ function foodAddMenu(view){
       <button class="m-btn pri" data-act="foodText">Nährwerte ermitteln</button>`); return; }
   modal(`<h3>${ml} hinzufügen</h3>
     <div class="fq"><input id="fqIn" type="search" placeholder="Schon gegessen suchen" autocomplete="off" enterkeyhint="search"><div id="fqRes"></div></div>
-    <div class="fa-two"><button data-act="faView" data-v="fav"><span>★</span><b>Favoriten</b><em>${favList().length}</em></button><button data-act="faView" data-v="rec"><span>${svgIc("pot")}</span><b>Rezepte</b><em>${recList().length}</em></button></div>
-    <button class="m-btn pri" data-act="faView" data-v="text">Mit Claude: Foto oder Beschreibung</button>
-    <div class="fe-save2 fa-bc"><button class="m-btn" data-act="bcScan" data-to="food">${BC_IC}Barcode</button><button class="m-btn" data-act="foodManual">Selbst eintragen</button></div>`);
+    <button class="fa-hero" data-act="faView" data-v="text"><span class="fa-hi">${svgIc("camera")}</span><div><b>Foto oder beschreiben</b><small>Claude erkennt Gericht und Nährwerte</small></div><i>›</i></button>
+    <div class="fa-three">
+      <button data-act="bcScan" data-to="food"><span>${BC_IC}</span><b>Barcode</b></button>
+      <button data-act="faView" data-v="fav"><span>${svgIc("star")}</span><b>Favoriten</b>${favList().length?`<em>${favList().length}</em>`:""}</button>
+      <button data-act="faView" data-v="rec"><span>${svgIc("pot")}</span><b>Rezepte</b>${recList().length?`<em>${recList().length}</em>`:""}</button>
+    </div>
+    <button class="fa-man" data-act="foodManual">Werte selbst eintragen</button>`);
 }
 /* Schon einmal erfasst? Dann Werte übernehmen statt Claude zu fragen (spart Kosten) */
 const foodNorm = s => String(s||"").toLowerCase().normalize("NFC").replace(/[^a-zäöüß0-9%,.]+/g," ").trim();

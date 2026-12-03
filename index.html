@@ -201,7 +201,7 @@ body.has-resume .home{padding-bottom:calc(var(--tb-h,64px) + 96px)}
 .end-btn{background:var(--tile);color:var(--ink);font-weight:650;font-size:15px;border-radius:999px;padding:9px 16px}
 
 .pv-title{display:flex;align-items:center;gap:12px;margin-top:4px}
-.pv-title h1{font-size:64px;line-height:.95;margin:0;font-weight:850;font-stretch:var(--cond);letter-spacing:-1px}
+.pv-title h1{font-size:34px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.4px}
 .dots{display:none}
 .pv-meta{color:var(--muted);font-size:16px;margin-top:10px;line-height:1.5}
 .eta{color:var(--ink);font-weight:600}
@@ -499,7 +499,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .ex-thumb i{display:none}.ex-meta .ex-plan{color:var(--accent);font-weight:600}
 .muscles{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .mtag{background:var(--surface);color:var(--muted);font-size:13px;font-weight:500;padding:6px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
-.mtag i{width:7px;height:7px;border-radius:50%}
+.mtag i{display:none}
 
 /* ---------- Active workout ---------- */
 .aw-head{padding:calc(var(--safe-t) + 10px) 20px 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -2254,7 +2254,7 @@ function renderPreviewKeep(){ const P=$("preview"), sc=P&&P.querySelector(".shee
 function renderPreview(){
   const w = W(UI.preview); if(!w) return;
   if(UI.edit && UI.edit.wid===w.id){ $("preview").innerHTML = renderEditPreview(w); return; }
-  const muscles = [...new Set(w.exercises.map(e=>e.muscle))];
+  const muscles = [...new Set(w.exercises.map(e=>String(e.muscle||"").replace(/ & Unterarm$/,"")).filter(Boolean))];   // „Bizeps & Unterarm“ → „Bizeps“
   const isActiveOther = S.active && S.active.workoutId!==w.id;
   const isActiveSame = S.active && S.active.workoutId===w.id;
   $("preview").innerHTML = `

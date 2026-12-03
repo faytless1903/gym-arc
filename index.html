@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
 <script>
-const THEME_ACC={blau:["Blau","#3346FF","#E6E9FF","#6B7BFF","#1E2246"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
+const THEME_ACC={blau:["Blau","#3346FF","#E6E9FF","#3346FF","#181E56"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
 function applyTheme(){
   const t=themeGet(), r=document.documentElement;
@@ -38,14 +38,14 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
   :root:not([data-theme=light]){
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#6B7BFF; --accent-soft:#1E2246; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#3346FF; --accent-soft:#181E56; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6);
   }
 }
 :root[data-theme=dark]{
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#6B7BFF; --accent-soft:#1E2246; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#3346FF; --accent-soft:#181E56; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6);
 }
 :root[data-theme=dark]{color-scheme:dark} :root[data-theme=light]{color-scheme:light}

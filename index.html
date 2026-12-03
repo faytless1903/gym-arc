@@ -624,7 +624,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .hw-d span{display:block;font-size:11px;font-weight:600;color:rgba(160,190,255,.55)}
 .hw-d.plan span,.hw-d.done span,.hw-d.today span{color:#6FA8FF}
 .hw-d i{display:flex;align-items:center;justify-content:center;height:32px;margin-top:6px;border-radius:9px;background:rgba(255,255,255,.04);font-style:normal}
-.hw-d.plan i{background:rgba(30,123,255,.18);color:#6FA8FF}.hw-d.plan i b{width:6px;height:6px;border-radius:50%;background:currentColor}
+.hw-d.plan i{background:rgba(30,123,255,.28);color:#6FA8FF}.hw-d.plan i b{width:6px;height:6px;border-radius:50%;background:currentColor}
 .hw-d.miss i{background:rgba(255,255,255,.04)}
 .hw-d.done i{background:linear-gradient(180deg,#3D93FF,#1E7BFF);color:#fff;box-shadow:0 4px 14px rgba(30,123,255,.45)}
 .hw-d.today i{outline:2px solid #1E7BFF;outline-offset:2px}
@@ -1968,7 +1968,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
   const estMin = w => { const m=w.exercises.reduce((t,e)=>t+(e.sets||0)*(45+(e.rest||S.settings.rest||120)),0)/60; return Math.max(5,Math.round(m/5)*5); };
   const ndCap = nextDayTxt.charAt(0).toUpperCase()+nextDayTxt.slice(1);
   const heroLbl = runW ? "Läuft gerade" : !PLAN.days.length ? "Als Nächstes" : (todayIsT && !doneToday) ? "Heute dran" : "Als Nächstes · "+ndCap;
-  const weekRow = `<div class="hw-week">${WK.map(d=>`<div class="hw-d ${d.h?"done":d.tday?(d.missed?"miss":"plan"):""} ${d.today?"today":""}"><span>${d.n}</span><i>${d.h?CKI:(d.tday&&!d.missed)?"<b></b>":""}</i></div>`).join("")}</div>`;
+  const weekRow = `<div class="hw-week">${WK.map(d=>`<div class="hw-d ${d.h?"done":d.tday?(d.missed?"miss":"plan"):""} ${d.today?"today":""}"><span>${d.n}</span><i>${d.h?CKI:""}</i></div>`).join("")}</div>`;
   const runBlock = ()=>{ const a=S.active, aw=AW(a); const {done,total}=progressOf(a); const pct=total?Math.round(done/total*100):0;
     let cur=null, nr=0; for(const e of aw.exercises){ const x=a.ex[e.id]; if(!x) continue; const wu=(x.wu||[]).some(t=>!t.done) && !x.sets.some(t=>t.done); const i=x.sets.findIndex(t=>!t.done); if(wu||i>=0){ cur=e; nr=wu?0:i+1; break; } }
     return `<div class="hw-run"><div class="hw-rt"><span>${done} von ${total} Sätzen</span><span><span data-elapsed></span>${esc(etaText()||"")}</span></div>

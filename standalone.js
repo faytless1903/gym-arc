@@ -205,7 +205,7 @@
 
   /* ---------- Anmelde- und Umzugsfenster ---------- */
   var readyResolve, READY = new Promise(function(r){ readyResolve = r; });
-  var CSS = '#gaAuth{position:fixed;inset:0;z-index:99999;background:var(--bg,#EEF0F3);color:var(--ink,#15171C);display:flex;align-items:center;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));font-family:Archivo,-apple-system,system-ui,sans-serif}' +
+  var CSS = '#gaAuth{position:fixed;inset:0;z-index:99999;background:var(--bg,#EEF0F3);color:var(--ink,#15171C);display:flex;align-items:center;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));font-family:-apple-system,system-ui,sans-serif}' +
     '#gaAuth .bx{width:100%;max-width:380px;background:var(--surface,#fff);border-radius:22px;padding:24px 20px}' +
     '#gaAuth h2{margin:0 0 6px;font-size:24px;font-weight:800;letter-spacing:-.01em}' +
     '#gaAuth p{margin:0 0 16px;color:var(--muted,#6A707D);font-size:15px;line-height:1.4}' +

@@ -8,9 +8,6 @@
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <script>/* Eigenständige Version (GitHub Pages): Supabase statt Artifact-Speicher. Im Artifact passiert hier nichts. */
 (function(){ var h=location.hostname; if(/\.github\.io$/.test(h) || h==="localhost" || h==="127.0.0.1") document.write('<script src="config.js"><\/script><script src="standalone.js"><\/script>'); })();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
 <script>
 const THEME_ACC={blau:["Blau","#3346FF","#E6E9FF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
@@ -62,7 +59,7 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-  font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4;
   -webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent-fill);outline-offset:2px}

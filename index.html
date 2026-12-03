@@ -606,6 +606,30 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .chk svg{width:20px;height:20px}
 .set-r.active .chk{background:transparent}
 .set-r.done .chk{box-shadow:none}
+
+/* Trainingstab: Hero-Karte Nachtblau */
+.hw{position:relative;display:block;width:100%;text-align:left;margin:16px 0 10px;border-radius:26px;padding:20px 20px 18px;overflow:hidden;color:#fff;
+  background:linear-gradient(180deg,#0E1A33 0%,#0B1428 55%,#17181C 100%);box-shadow:inset 0 0 0 1px rgba(111,168,255,.08)}
+:root[data-theme=light] .hw{background:linear-gradient(180deg,#1A2C55 0%,#14213F 60%,#101A33 100%)}
+@media (prefers-color-scheme: light){ :root:not([data-theme=dark]) .hw{background:linear-gradient(180deg,#1A2C55 0%,#14213F 60%,#101A33 100%)} }
+.hw:active{transform:scale(.99)}
+.hw-l{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(160,190,255,.8);position:relative;z-index:1;max-width:66%}
+.hw-n{font-size:44px;font-weight:800;letter-spacing:-1px;margin-top:6px;line-height:1.05;position:relative;z-index:1;max-width:66%;overflow-wrap:break-word}
+.hw-m{font-size:14px;color:rgba(160,190,255,.8);margin-top:4px;position:relative;z-index:1;max-width:66%}
+.hw-fig{position:absolute;right:12px;top:18px;width:104px;height:104px;opacity:.9;display:flex}
+.hw-fig .wb-fig{--ink:#6FA8FF;--faint:rgba(111,168,255,.4);--accent:#6FA8FF;display:flex;width:100%;height:100%}.hw-fig svg{width:100%;height:100%}
+.hw-week{display:flex;gap:6px;margin-top:28px;position:relative;z-index:1}
+.hw-d{flex:1;text-align:center}
+.hw-d span{display:block;font-size:11px;font-weight:600;color:rgba(160,190,255,.55)}
+.hw-d.plan span,.hw-d.done span,.hw-d.today span{color:#6FA8FF}
+.hw-d i{display:flex;align-items:center;justify-content:center;height:32px;margin-top:6px;border-radius:9px;background:rgba(255,255,255,.04);font-style:normal}
+.hw-d.plan i{background:rgba(30,123,255,.18);color:#6FA8FF}.hw-d.plan i b{width:6px;height:6px;border-radius:50%;background:currentColor}
+.hw-d.miss i{background:rgba(255,255,255,.04)}
+.hw-d.done i{background:linear-gradient(180deg,#3D93FF,#1E7BFF);color:#fff;box-shadow:0 4px 14px rgba(30,123,255,.45)}
+.hw-d.today i{outline:2px solid #1E7BFF;outline-offset:2px}
+.hw-meta{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 14px;font-size:13.5px;color:var(--muted)}
+.hw-meta .link{font-size:14px;font-weight:600;color:var(--accent)}
+.hw-home .w-card .w-last{margin-top:2px}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -1890,13 +1914,14 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
     return false; };
   const monday = new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-day);
   const names = ["Mo","Di","Mi","Do","Fr","Sa","So"];
-  let week = "";
+  let week = ""; const WK=[];
   for(let i=0;i<7;i++){
     const d0 = new Date(monday); d0.setDate(monday.getDate()+i); const d1 = new Date(d0); d1.setDate(d0.getDate()+1);
     const h = S.history.find(x=>x.start>=d0.getTime() && x.start<d1.getTime());
     const moved = PLAN.days.includes(d0.getDay()) && coveredByMove(d0);
     const tday = PLAN.days.includes(d0.getDay()) && !moved;
     const missed = tday && !h && i<day;
+    WK.push({n:names[i], h, tday, missed, today:i===day, past:i<day});
     week += `<div class="week-day ${tday||(h&&!PLAN.days.includes(d0.getDay()))?"tday":"rday"}">${names[i]}<div class="dot ${h?"done":""} ${i===day?"today":""} ${missed?"missed":""}">${h? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="erledigt"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : d0.getDate()}</div></div>`;
   }
   const doneThisWeek = S.history.filter(x=>x.start>=monday.getTime()).length;
@@ -1912,30 +1937,32 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
     : todayIsT ? ""
     : movedToday ? `Heute frei – schon vorgezogen. Nächstes Training ${nextDayTxt}: <b>${nextW.name}</b>`
     : `Heute Ruhetag. Nächstes Training ${nextDayTxt}: <b>${nextW.name}</b>`;
+  const CKI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const runW = S.active && S.active.workoutId; const heroW = (runW && W(runW)) || nextW;
+  const estMin = w => { const m=w.exercises.reduce((t,e)=>t+(e.sets||0)*(45+(e.rest||S.settings.rest||120)),0)/60; return Math.max(5,Math.round(m/5)*5); };
+  const ndCap = nextDayTxt.charAt(0).toUpperCase()+nextDayTxt.slice(1);
+  const heroLbl = runW ? "Läuft gerade" : !PLAN.days.length ? "Als Nächstes" : (todayIsT && !doneToday) ? "Heute dran" : "Als Nächstes · "+ndCap;
+  const weekRow = `<div class="hw-week">${WK.map(d=>`<div class="hw-d ${d.h?"done":d.tday?(d.missed?"miss":"plan"):""} ${d.today?"today":""}"><span>${d.n}</span><i>${d.h?CKI:(d.tday&&!d.missed)?"<b></b>":""}</i></div>`).join("")}</div>`;
+  const hero = heroW ? `<button class="hw" data-act="preview" data-w="${heroW.id}">
+      <div class="hw-l">${heroLbl}</div><div class="hw-n">${esc(heroW.name)}</div>
+      <div class="hw-m">${nEx(heroW.exercises.length)} · ca. ${estMin(heroW)} min</div>
+      <div class="hw-fig">${wIcon(heroW)}</div>
+      ${PLAN.days.length?weekRow:""}</button>` : "";
+  const others = PLAN.workouts.filter(w=>!heroW || w.id!==heroW.id);
   el.innerHTML = `
-  <div class="home fit">
+  <div class="home fit hw-home">
     <div class="h-top"><span class="sync" id="sync"></span></div>
     <div class="h-title">Training</div>
     <div class="h-sub">${WEEKDAYS[now.getDay()]}, ${now.toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</div>
-    <div class="plan-card">
-      <div class="plan-row">
-        <div><div class="plan-name">${PLAN.name}</div><div class="plan-meta">Woche ${weekNo()} · ${Math.min(doneThisWeek,99)}/${PLAN.days.length} Trainings</div></div>
-        <button class="pill-btn hist-open" data-act="tab" data-tab="history">${IC.clock}Verlauf</button>
-      </div>
-      <div class="week-bar">${week}</div>
-      ${todayLine?`<div class="today-line">${todayLine}</div>`:""}
-    </div>
-    <div class="section-t">Workouts</div>
-    ${PLAN.workouts.map(w=>{
-      const ld = lastWorkoutDate(w.id);
-      const runW = S.active && S.active.workoutId; const hl = runW ? w.id===runW : !!nextW && w.id===nextW.id;
-      return `<button class="w-card ${hl?"next":""}" data-act="preview" data-w="${w.id}">
+    ${hero}
+    <div class="hw-meta"><span>${esc(PLAN.name)} · Woche ${weekNo()} · ${Math.min(doneThisWeek,99)}/${PLAN.days.length} Trainings</span><button class="link" data-act="tab" data-tab="history">Verlauf ›</button></div>
+    ${!PLAN.days.length && PLAN.workouts.length?`<div class="today-line" style="margin:0 2px 12px">${todayLine}</div>`:""}
+    ${others.map(w=>{ const ld=lastWorkoutDate(w.id); const lh=S.history.find(x=>x.workoutId===w.id);
+      return `<button class="w-card" data-act="preview" data-w="${w.id}">
         <div class="w-badge" style="--wb:${wColor(w)}">${wIcon(w)}</div>
-        <div><div class="w-name">${w.name}${hl&&!runW?`<span class="nx">Als Nächstes</span>`:""}</div>
-        <div class="w-meta">${nEx(w.exercises.length)}, ${nSets(totalSets(w))}</div>
-        <div class="w-last">${ld? "Zuletzt "+relDay(ld).replace(/^(Heute|Gestern)$/,m=>m.toLowerCase())+(S.history.find(x=>x.workoutId===w.id).score? ", "+S.history.find(x=>x.workoutId===w.id).score.score+" %":"") : "Noch nicht trainiert"}</div></div>
-        <span class="chev">›</span></button>`;
-    }).join("")}
+        <div><div class="w-name">${esc(w.name)}</div>
+        <div class="w-last">${ld? "Zuletzt "+relDay(ld).replace(/^(Heute|Gestern)$/,m=>m.toLowerCase())+(lh&&lh.score? " · "+lh.score.score+" %":"") : `${nEx(w.exercises.length)}, ${nSets(totalSets(w))}`}</div></div>
+        <span class="chev">›</span></button>`; }).join("")}
     ${!PLAN.workouts.length?`<div class="w-empty"><b>Noch keine Splits</b><span>Lege für jeden Trainingstag deines Splits ein Training an, z. B. „Push“ und „Pull“ oder „Oberkörper“ und „Unterkörper“. Übungen fügst du direkt dort oder unter Übungen hinzu.</span></div>`:""}
     ${S.mode!=="owner"?`<button class="ed-add" data-act="wNew">+ Split anlegen</button>`:""}
   </div>`;

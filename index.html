@@ -611,7 +611,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .prev{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
 .prev-t{color:var(--ink);font-size:15px;font-weight:650;margin-bottom:10px}
 .prev-t span{color:var(--muted);font-weight:500}
-.prev-g{display:grid;grid-template-columns:44px 1fr 1fr 64px;text-align:center;color:var(--muted);font-size:16px;row-gap:6px;font-variant-numeric:tabular-nums}
+.prev-g{display:grid;grid-template-columns:80px 1fr;text-align:left;color:var(--muted);font-size:16px;row-gap:6px;font-variant-numeric:tabular-nums}
 .prev-g .hd{font-size:12px;font-weight:600;color:var(--faint)}
 #restDone{position:fixed;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translate(-50%,calc(100% + var(--safe-b) + 40px));opacity:0;visibility:hidden;width:calc(100% - 24px);max-width:496px;z-index:60;background:var(--accent-fill);color:#fff;border-radius:20px;padding:14px 14px 14px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s .3s}
 #restDone.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s;animation:rdGlow 1.2s ease-in-out 3}
@@ -2502,8 +2502,7 @@ function _renderEx(){
     const d = new Date(last.h.start);
     const ls = last.e.sets.filter(s=>!s.warm);
     prev = `<div class="prev"><div class="prev-t">Letztes Mal: ${WEEKDAYS[d.getDay()]}, ${esc(last.h.name)} <span>(${relDay(d)})</span></div>
-      <div class="prev-g"><span class="hd">#</span><span class="hd">KG</span><span class="hd">WDH</span><span class="hd">${e.reps}RM</span>
-      ${ls.map((s,i)=>`<span>${i+1}</span><span>${fmtNum(s.kg??0)}</span><span>${s.reps??0}</span><span>${fmtNum(repMax(s.kg??0,s.reps??0,e.reps)??0)}</span>`).join("")}</div></div>`;
+      <div class="prev-g">${ls.map((s,i)=>`<span>Satz ${i+1}</span><span>${fmtNum(s.kg??0)} kg × ${s.reps??0}</span>`).join("")}</div></div>`;
   }
   $("exsheet").innerHTML = `
     <div class="grab"></div>

@@ -28,7 +28,7 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
 :root{
   --bg:#EEF0F3; --surface:#FFFFFF; --tile:#F2F3F6; --line:#E2E5EA;
   --ink:#15171C; --muted:#6A707D; --faint:#A3A8B3;
-  --accent:#3346FF; --accent-fill:#3346FF; --accent-soft:#E6E9FF; --warn:#E5484D; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
+  --accent:#3346FF; --accent-fill:#3346FF; --fig:var(--accent-fill); --accent-soft:#E6E9FF; --warn:#E5484D; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
   --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(20,22,28,.38);
   --r-lg:22px; --r-md:14px; --r-sm:10px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:max(env(safe-area-inset-bottom,0px), 16px);
@@ -38,14 +38,14 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
   :root:not([data-theme=light]){
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#1E7BFF; --accent-fill:#1E7BFF; --accent-soft:#142B4F; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#1E7BFF; --accent-fill:#1E7BFF; --fig:color-mix(in srgb,var(--accent-fill) 70%,#fff); --accent-soft:#142B4F; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6);
   }
 }
 :root[data-theme=dark]{
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#1E7BFF; --accent-fill:#1E7BFF; --accent-soft:#142B4F; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#1E7BFF; --accent-fill:#1E7BFF; --fig:color-mix(in srgb,var(--accent-fill) 70%,#fff); --accent-soft:#142B4F; --warn:#FF6369; --good:#4ADE80; --good-soft:#15301F; --bad:#FF6B70; --bad-soft:#3A1A1D; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6);
 }
 :root[data-theme=dark]{color-scheme:dark} :root[data-theme=light]{color-scheme:light}
@@ -117,8 +117,8 @@ body.has-resume .home.fit{padding-bottom:calc(var(--safe-b) + 160px)}
 .section-t{font-size:26px;font-weight:800;font-stretch:var(--cond);margin:0 0 12px}
 .w-card{display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:var(--r-lg);padding:14px 18px 14px 14px;margin-bottom:10px;width:100%;text-align:left}
 .w-card .w-badge{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;font-stretch:62%;flex-shrink:0;background:var(--tile);color:var(--ink);letter-spacing:.3px}
-.w-card .w-badge{background:linear-gradient(145deg,color-mix(in srgb,var(--wb) 72%,#fff),var(--wb));color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--wb) 30%,transparent)}
-.w-card .w-badge .wb-fig{--ink:#fff;--faint:rgba(255,255,255,.5);--accent:#fff;display:flex}
+.w-card .w-badge{background:var(--accent-soft);color:var(--fig);box-shadow:none}
+.w-card .w-badge .wb-fig{--ink:var(--fig);--faint:color-mix(in srgb,var(--fig) 40%,transparent);--accent:var(--fig);display:flex}
 .w-card .w-badge svg{width:52px;height:52px}
 .home.fit .w-card .w-badge svg{width:46px;height:46px}
 .w-card .w-name{font-size:24px;line-height:1.1;font-weight:800;font-stretch:var(--cond)}

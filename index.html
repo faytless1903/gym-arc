@@ -595,6 +595,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .set-r.active{background:var(--accent-soft)}
 .set-r .num{width:66px;height:auto;flex-shrink:0;justify-content:flex-start;font-size:13px;font-weight:700;font-stretch:normal;color:var(--muted)}
 .set-r.warm .num{font-size:13px}
+.set-r.warm.active{background:color-mix(in srgb,var(--warm) 14%,transparent)}.set-r.warm.active .num{color:var(--warm)}.set-r.warm.active .chk{color:var(--warm);box-shadow:inset 0 0 0 2px var(--warm)}
 .set-r .sv{flex:1;min-width:0;display:flex;align-items:baseline;gap:5px}
 .set-r .sv small{font-size:12.5px;color:var(--muted);font-weight:600}
 .set-r .sv .sx{color:var(--muted);font-size:17px;margin:0 1px}
@@ -2517,8 +2518,9 @@ function _renderEx(){
       ${isBlocked(e.id) ? `<button class="block-wide" data-act="blockEx" data-ex="${e.id}">Gerät belegt – andere Übung vorschlagen</button>` : ""}
       ${recCard(e)}
       <div class="sets">
-        ${(x.wu||[]).length? x.wu.map((s,i)=>setRow(e,s,i,"A",false,true,false)).join("") : ""}
-        ${x.sets.map((s,i)=>{ const lastDone = ai===-1 ? x.sets.length-1 : ai-1; return setRow(e,s,i,i+1,i===ai,false, s.done ? i!==lastDone : i!==ai) ; }).join("")}
+        ${(()=>{ const wu=x.wu||[]; const wai = x.sets.some(t=>t.done) ? -1 : wu.findIndex(t=>!t.done);   // Aufwärmsatz zuerst, solange noch kein Arbeitssatz abgehakt ist
+          return wu.map((s,i)=>setRow(e,s,i,"A",i===wai,true,false)).join("")
+          + x.sets.map((s,i)=>{ const lastDone = ai===-1 ? x.sets.length-1 : ai-1; return setRow(e,s,i,i+1,wai===-1 && i===ai,false, s.done ? i!==lastDone : i!==ai) ; }).join(""); })()}
         ${ai!==-1 ? `<div class="skip-row"><button data-act="skipSet">Satz überspringen</button>${x.sets.filter(s=>!s.done).length>1?`<button data-act="skipEx">Übung überspringen</button>`:""}</div>` : ""}
       </div>
       ${prev}

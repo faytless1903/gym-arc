@@ -1730,6 +1730,7 @@ async function initCloud(){
     const id = await user.id(); if(!id) return;
     DB=db; UID=id;
     if(S.mode==="pending"){ if(id===OWNER_ID){ S.mode="owner"; ownerSetup(); } else { S.mode="user"; userModeCleanup(); buildPlan(); } saveLocal(); renderAll(); }
+    else if(id===OWNER_ID && S.mode!=="owner"){ S.mode="owner"; try{ ownerSetup(); }catch(_){} saveLocal(); renderAll(); }   // z. B. nach Neuinstallation: Anmeldung dauerte länger als 9 s → fälschlich als neuer Nutzer markiert
     const snap = await userCol().get();
     let changed=false, remoteActive=null, remoteSettings=null;
     const known = new Set(S.history.map(h=>h.id));
@@ -6842,7 +6843,7 @@ function revertStag1(){
   if(ch){ buildPlan(); applyOrder(); saveLocal(); saveSettingsRemote(); }
 }
 revertStag1();
-setTimeout(()=>{ if(S.mode==="pending"){ S.mode="user"; userModeCleanup(); buildPlan(); saveLocal(); renderAll(); } }, 9000);
+setTimeout(()=>{ if(S.mode==="pending" && !(window.GA_IS_OWNER)){ S.mode="user"; userModeCleanup(); buildPlan(); saveLocal(); renderAll(); } }, 9000);
 if(S.active){ const w0=AW(S.active); if(w0){ try{ w0.exercises.forEach(e=>{ if(!stackOf(e)) return; const it=S.active.ai&&S.active.ai.items&&S.active.ai.items[e.id]; if(it && it.kg!=null){ const k=snapW(e,it.kg); if(k!==it.kg){ it.reason=String(it.reason||'').replace(new RegExp(String(it.kg).replace('.',',')+' ?kg','g'), fmtNum(k)+' kg'); it.kg=k; } } const x=S.active.ex[e.id]; if(x) [...(x.sets||[]), ...(x.wu||[])].forEach(s=>{ if(!s.done && s.kgAuto!==false && num(s.kg)>0) s.kg=snapW(e, num(s.kg)); }); }); }catch(_){} if(!S.active.base) S.active.base = buildBaseline(w0); else w0.exercises.forEach(e=>{ if(!S.active.base[e.id]) S.active.base[e.id]=baselineRec(e); });
   // Geplante Umstellungen haben Vorrang vor älteren Claude-Werten (einheitliche Empfehlung)
   w0.exercises.forEach(e=>{ const lk=planLock(e), x=S.active.ex[e.id]; if(!lk||!x) return;

@@ -1347,6 +1347,7 @@ body.ob-mode .tabbar{display:none}
 .cut-pace{display:flex;align-items:baseline;gap:8px;margin-top:12px;font-size:14px}.cut-pace span{color:var(--muted);font-weight:600}.cut-pace em{font-style:normal;color:var(--muted);font-size:12px;margin-left:auto}
 .cut-adv{background:var(--warm-soft);border-radius:12px;padding:10px 12px;margin-top:10px}.cut-adv p{margin:0 0 8px;font-size:14px;color:var(--ink)}
 .cut-str{font-size:13px;margin-top:10px;color:var(--good);line-height:1.4}.cut-str.warn{color:var(--muted);background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:12px;padding:10px 12px}.cut-str.warn b{display:block;color:var(--bad);font-size:14px;margin-bottom:3px}
+details.cut-str summary{list-style:none;cursor:pointer;position:relative;padding-right:18px}details.cut-str summary::-webkit-details-marker{display:none}details.cut-str summary::after{content:"›";position:absolute;right:0;top:0;color:var(--bad);font-size:18px;transition:transform .2s}details.cut-str[open] summary::after{transform:rotate(90deg)}.cs-l{margin-top:6px;color:var(--ink);font-size:13px}
 .nu-hint.good{color:var(--good)}
 .cut-mini{display:block;width:100%;text-align:left;position:relative;overflow:hidden;padding:12px 16px!important;margin-bottom:12px}
 .cut-mini b{display:block;font-size:15px}.cut-mini span{font-size:12px;color:var(--muted)}
@@ -2008,6 +2009,7 @@ function lastFor(exId){
   return null;
 }
 function lastWorkoutDate(wid){ const h = S.history.find(x=>x.workoutId===wid); return h? new Date(h.start):null; }
+function sDate(d){ const x=new Date(d), o={day:"numeric",month:"short"}; if(x.getFullYear()!==new Date().getFullYear()) o.year="numeric"; return x.toLocaleDateString("de-DE",o); }
 function relDay(d){
   const today = new Date(); today.setHours(0,0,0,0);
   const x = new Date(d); x.setHours(0,0,0,0);
@@ -2266,7 +2268,7 @@ function renderHistory(){
     const sets = h.exercises.reduce((a,e)=>a+e.sets.filter(s=>!s.warm).length,0);
     const vol = h.exercises.reduce((a,e)=>a+e.sets.filter(s=>!s.warm).reduce((b,s)=>b+(s.kg||0)*(s.reps||0),0),0);
     return `<div class="hist-item" data-act="hist" data-id="${h.id}">
-      <div class="hist-head"><span class="hist-name">${esc(h.name)}${h.score?` <span class="sbadge">${h.score.score} %</span>`:""}${(()=>{ const n=sessionPRs(h).length; return n?` <span class="prchip"><span class="tr-ic">${svgIc("trophy")}</span>${n}</span>`:""; })()}</span><span class="hist-date">${WEEKDAYS[d.getDay()].slice(0,2)}, ${d.toLocaleDateString("de-DE")}</span></div>
+      <div class="hist-head"><span class="hist-name">${esc(h.name)}${h.score?` <span class="sbadge">${h.score.score} %</span>`:""}${(()=>{ const n=sessionPRs(h).length; return n?` <span class="prchip"><span class="tr-ic">${svgIc("trophy")}</span>${n}</span>`:""; })()}</span><span class="hist-date">${WEEKDAYS[d.getDay()].slice(0,2)}, ${sDate(d)}</span></div>
       <div class="hist-stats">${durOk(h)?`<span>${fmtDur(h.end-h.start)}</span>`:""}<span>${h.exercises.filter(e=>e.sets.length).length} Übungen</span><span>${sets} ${sets===1?"Satz":"Sätze"}</span><span>${Math.round(vol).toLocaleString("de-DE")} kg</span></div>
       <div class="hist-chips">${histTrendChips(h)}</div>
     </div>`;
@@ -3383,7 +3385,7 @@ function bodyChart(list){
 /* Prognose aus dem echten Trend (Regression der letzten 21 Tage) im Vergleich zum Plan */
 function bodyForecast(){
   const c0=cutStats(); if(!c0) return ""; const c={...c0.c, plan:c0.plan, pace:c0.pace};
-  const cur=bodyAvgNow()??c.startKg, f1=v=>fmtNum(Math.round(v*10)/10), dt=d=>d.toLocaleDateString("de-DE",{day:"numeric",month:"short",year:"numeric"});
+  const cur=bodyAvgNow()??c.startKg, f1=v=>fmtNum(Math.round(v*10)/10), dt=sDate;
   // gleiche Rechnung wie unter Ernährung → Ziele (Plan) bzw. Cut-Karte (echtes Tempo), damit alle Daten übereinstimmen
   const r=nuCalc(NU()); const planEnd=new Date(Date.now()+((r&&r.weeks)||Math.ceil((cur-c.targetKg)/c.plan))*7*864e5);
   if(cur<=c.targetKg) return `<div class="bfc good"><b>Ziel erreicht</b><span>Ø ${f1(cur)} kg – Ziel war ${f1(c.targetKg)} kg.</span></div>`;
@@ -3391,7 +3393,7 @@ function bodyForecast(){
   if(c.pace>=-0.05) return `<div class="bfc warn"><b>Aktuell kein Abwärtstrend</b><span>Tempo ${c.pace>0?"+":"±"}${f1(Math.abs(c.pace))} kg/Woche. Plan: ${f1(c.targetKg)} kg am ${dt(planEnd)}.</span></div>`;
   const end=new Date(Date.now()+Math.ceil((cur-c.targetKg)/(-c.pace))*7*864e5); const diffW=Math.round((end-planEnd)/(7*864e5));
   const vs = Math.abs(diffW)<1 ? "genau im Plan" : diffW>0 ? `${diffW} ${diffW===1?"Woche":"Wochen"} später als geplant` : `${-diffW} ${diffW===-1?"Woche":"Wochen"} früher als geplant`;
-  return `<div class="bfc ${diffW>2?"warn":"good"}"><b>${f1(c.targetKg)} kg etwa am ${dt(end)}</b><span>Bei deinem echten Tempo von −${f1(-c.pace)} kg/Woche – ${vs} (Plan: ${dt(planEnd)}).</span></div>`;
+  return `<div class="bfc ${diffW>2?"warn":"good"}"><b>${f1(c.targetKg)} kg etwa am ${dt(end)}</b><span>${vs[0].toUpperCase()+vs.slice(1)} (${dt(planEnd)})</span></div>`;
 }
 function renderBody(){
   const list = bodySorted();
@@ -3413,7 +3415,7 @@ function renderBody(){
       <div><b>${fmtNum(Math.round(a*10)/10)}<small class="uu">kg</small></b><span>Ø 7 Tage</span></div>
       <div><b class="${rateCls}">${rate}</b><span>${rateNote}</span></div></div>
       ${bodyForecast()}
-      <div class="bfoot">Seit ${new Date(first.d).toLocaleDateString("de-DE")}: ${(last.kg-first.kg>0?"+":"")+fmtNum(Math.round((last.kg-first.kg)*10)/10)} kg. Tagesgewicht schwankt um 1–2 kg – der 7-Tage-Schnitt zeigt den echten Trend.</div>`;
+      <div class="bfoot">Seit ${sDate(first.d)}: ${(last.kg-first.kg>0?"+":"")+fmtNum(Math.round((last.kg-first.kg)*10)/10)} kg. Maßgeblich ist der 7-Tage-Schnitt.</div>`;
   }
   return `<div class="pcard">
     <div class="pc-h"><h3>Körpergewicht</h3></div>
@@ -3582,7 +3584,7 @@ function renderComp(){
   else { const dl=leanNow-start.lean, df=fatNow-start.fat, sure=Math.abs(kfaNow-start.kfa)>=NOISE;
     const cl=(ok)=>sure?(ok?"good":"bad"):"";
     delta=`<div class="cmp-d"><div><span>Fettfreie Masse</span><b class="${cl(dl>=-0.3)}">${sg(dl)} kg</b></div><div><span>Fettmasse</span><b class="${cl(df<=0)}">${sg(df)} kg</b></div></div>
-      <p class="pc-sub" style="margin:8px 0 0">Seit ${new Date(start.d).toLocaleDateString("de-DE")}. ${!sure?"Der Unterschied der Körperfett-Schätzungen liegt noch innerhalb ihrer Ungenauigkeit (±3 %) – nur eine Tendenz, kein sicherer Wert.":dl>=-0.3&&df<0?"Du verlierst Fett und hältst deine Muskeln – genau so soll ein Cut laufen.":df<0?"Du verlierst Fett, aber auch etwas fettfreie Masse – Eiweiß und Training hochhalten.":"Noch kein klarer Fettverlust."}</p>`; }
+      <p class="pc-sub" style="margin:8px 0 0">Seit ${sDate(start.d)}. ${!sure?"Der Unterschied der Körperfett-Schätzungen liegt noch innerhalb ihrer Ungenauigkeit (±3 %) – nur eine Tendenz, kein sicherer Wert.":dl>=-0.3&&df<0?"Du verlierst Fett und hältst deine Muskeln – genau so soll ein Cut laufen.":df<0?"Du verlierst Fett, aber auch etwas fettfreie Masse – Eiweiß und Training hochhalten.":"Noch kein klarer Fettverlust."}</p>`; }
   const pf=Math.max(4,Math.min(60,kfaNow));
   return `<div class="pcard"><div class="pc-h"><h3>Körperzusammensetzung</h3></div>
     <div class="cmp-bar"><i style="width:${100-pf}%"></i><em style="width:${pf}%"></em></div>
@@ -4076,7 +4078,7 @@ function renderNutrition(){
   const n=NU(), r=nuCalc(n);
   const num1=v=>v==null||v===""?"":String(v).replace(".",",");
   const field=(id,label,val,unit,step="0.1")=>`<label class="nu-f"><span>${label}</span><div><input inputmode="decimal" data-nu="${id}" value="${num1(val)}" placeholder="–"><em>${unit}</em></div></label>`;
-  const target = r && r.tKg ? new Date(Date.now()+r.weeks*7*864e5).toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"}) : null;
+  const target = r && r.tKg ? sDate(Date.now()+r.weeks*7*864e5) : null;
   if(!UI.nuTab) UI.nuTab = (n.targetKg||n.targetKfa) ? "track" : "goals";
   const sub = UI.nuTab;
   const head = `<div class="h-title">Ernährung</div>
@@ -4115,7 +4117,7 @@ function renderNutrition(){
         <div><b>${r.carbs} g</b><span>Kohlenhydrate</span><em>${r.carbs*4} kcal</em></div>
         <div><b>${r.fat} g</b><span>Fett</span><em>${r.fat*9} kcal</em></div>
       </div>
-      ${(()=>{ if(cutStats()) return ""; return r.weeks?`<div class="nu-eta">Ziel ca. <b>${new Date(Date.now()+r.weeks*7*864e5).toLocaleDateString("de-DE",{day:"numeric",month:"short",year:"numeric"})}</b> (${r.weeks} Wochen)</div>`:""; })()}
+      ${(()=>{ if(cutStats()) return ""; return r.weeks?`<div class="nu-eta">Ziel ca. <b>${sDate(Date.now()+r.weeks*7*864e5)}</b> (${r.weeks} Wochen)</div>`:""; })()}
       ${r.note?`<div class="nu-hint warn">${r.note}</div>`:""}
       <details class="nu-det"><summary>Details zur Berechnung</summary>
       <div class="nu-break">
@@ -4230,17 +4232,18 @@ function cutStats(){
 function renderCutCard(compact){
   const st=cutStats(); if(!st) return "";
   const {c}=st; const f1=v=>fmtNum(Math.round(v*10)/10);
-  const eta = st.weeksLeft? new Date(Date.now()+st.weeksLeft*7*864e5).toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"}) : null;
+  const eta = st.weeksLeft? sDate(Date.now()+st.weeksLeft*7*864e5) : null;
   if(compact) return `<button class="pcard cut-mini" data-act="nuTab" data-t="goals"><div><b>Cut · Woche ${st.week}</b><span>${Math.abs(st.lost)<0.05?"±0":(st.lost>0?"−":"+")+f1(Math.abs(st.lost))} kg · Ziel ${f1(c.targetKg)} kg${eta?` · ca. ${eta}`:""}</span></div><i style="width:${Math.round(st.prog*100)}%"></i></button>`;
   const today=(S.body||[]).find(x=>x.d===todayKey());
   return `<div class="pcard cut">
-    <div class="pc-h"><h3>Cut · Woche ${st.week}</h3><span class="cut-tag">seit ${new Date(c.start).toLocaleDateString("de-DE",{day:"numeric",month:"short"})}</span></div>
+    <div class="pc-h"><h3>Cut · Woche ${st.week}</h3><span class="cut-tag">seit ${sDate(c.start)}</span></div>
     <div class="cut-row"><div><span>Start</span><b>${f1(c.startKg)}</b></div><div><span>Aktuell Ø 7 T.</span><b>${f1(st.cur)}</b></div><div><span>Ziel</span><b>${f1(c.targetKg)}</b></div></div>
     <div class="fb-t" style="margin:8px 0 4px"><i style="width:${Math.round(st.prog*100)}%;background:var(--good)"></i></div>
     <div class="nu-hint" style="margin-top:4px">${Math.abs(st.lost)<0.05?`Start heute`:st.lost>0?`−${f1(st.lost)} kg geschafft`:`+${f1(-st.lost)} kg seit Start`} · ${Math.round(st.prog*100)} %${eta?` · Ziel ca. ${eta}`:""}</div>
     <div class="cut-pace"><span>Tempo</span><b>${st.pace==null?"noch zu wenig Daten":`${st.pace<=0?"−":"+"}${fmtNum(Math.round(Math.abs(st.pace)*100)/100)} kg/Woche`}</b><em>Plan −${fmtNum(Math.round(st.plan*100)/100)} kg</em></div>
     ${st.advice?`<div class="cut-adv"><p>${st.advice.t}</p><button class="m-btn pri" data-act="cutAdj" data-d="${st.advice.d}">${st.advice.d>0?"+":"−"}150 kcal übernehmen</button></div>`:(st.days>=14&&st.pace!=null?`<div class="nu-hint good">Tempo passt – Kalorien so lassen.</div>`:"")}
-    ${st.tracked?`<div class="cut-str ${st.down.length?"warn":""}">${st.down.length? `<b>Kraft gesunken</b>Mehr als 5 % unter dem Stand vor dem Cut: ${st.down.slice(0,4).map(esc).join(", ")}${st.down.length>4?" …":""}. Bei mehreren Übungen: Defizit etwas verkleinern und genug Eiweiß essen.` : `✓ Kraft stabil – keine Übung mehr als 5 % unter dem Stand vor dem Cut.`}</div>`:""}
+    ${st.tracked?(st.down.length? (()=>{ const n=st.down.length, t=`${n===1?esc(st.down[0]):n+" Übungen"} > 5 % schwächer als vor dem Cut. ${n>1?"Defizit etwas senken, genug Eiweiß.":"Im Blick behalten."}`;
+      return n>1? `<details class="cut-str warn"><summary><b>Kraft gesunken</b>${t}</summary><div class="cs-l">${st.down.map(esc).join(" · ")}</div></details>` : `<div class="cut-str warn"><b>Kraft gesunken</b>${t}</div>`; })() : `<div class="cut-str">✓ Kraft stabil – keine Übung > 5 % schwächer.</div>`):""}
     ${today?"":`<button class="m-btn" data-act="goWeight">Gewicht heute eintragen</button>`}
     <button class="link sm" data-act="cutEnd" style="margin-top:10px;color:var(--muted)">Cut beenden</button>
   </div>`;
@@ -6386,7 +6389,7 @@ document.addEventListener("click", ev=>{
     case "tab": { const ch=UI.tab!==b.dataset.tab; UI.tab=b.dataset.tab; if(ch) UI._bcDraw=true; window.scrollTo(0,0); renderHome(); if(ch){ const h=$("home"); h.classList.remove("tab-in"); void h.offsetWidth; h.classList.add("tab-in"); } break; }
     case "delAsk": ev.stopPropagation(); {
       const h=S.history.find(x=>x.id===b.dataset.id); if(!h) break; const d=new Date(h.start);
-      modal(`<h3>Training löschen?</h3><p>${esc(h.name)} vom ${d.toLocaleDateString("de-DE")} wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</p>
+      modal(`<h3>Training löschen?</h3><p>${esc(h.name)} vom ${sDate(d)} wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</p>
         <button class="m-btn red" data-act="del" data-id="${h.id}">Löschen</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`);
       break; }
     case "del": {

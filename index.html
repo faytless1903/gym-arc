@@ -1486,6 +1486,9 @@ body.kp-open .dock{display:none!important}
 .lib-mg>div{display:flex;align-items:center;gap:10px;padding:12px 14px}.lib-mg>div+div{border-top:.5px solid var(--line)}
 .lib-mg i{width:10px;height:10px;border-radius:3px;flex-shrink:0;box-shadow:inset 0 0 0 1.5px var(--muted)}.lib-mg i.pri{background:var(--accent-fill);box-shadow:none}
 .lib-mg span{flex:1;color:var(--muted);font-size:14px}.lib-mg b{font-size:15px;font-weight:600;text-align:right}
+
+.nu-mac span{white-space:nowrap}.nu-mac span .md{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.fd-meal em.fd-none{font-size:15px;font-weight:600;color:var(--accent);font-stretch:100%;line-height:1.7}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -4173,9 +4176,9 @@ function renderNutrition(){
       <div class="nu-kcal"><b>${r.kcal.toLocaleString("de-DE")}</b><span>kcal pro Tag</span></div>
       <div class="nu-sub">${r.mode==="cut"?`Defizit ${Math.round(r.tdee-r.kcal)} kcal · −${fmtNum(Math.round(r.perWeek*100)/100)} kg/Woche`:r.mode==="bulk"?`Überschuss ${r.surplus} kcal · bis ca. +${fmtNum(Math.round(r.perWeek*100)/100)} kg/Woche`:"Gewicht halten"}</div>
       <div class="nu-mac">
-        <div><b>${r.protein} g</b><span>Eiweiß</span><em>${r.protein*4} kcal</em></div>
-        <div><b>${r.carbs} g</b><span>Kohlenhydrate</span><em>${r.carbs*4} kcal</em></div>
-        <div><b>${r.fat} g</b><span>Fett</span><em>${r.fat*9} kcal</em></div>
+        <div><b>${r.protein} g</b><span><i class="md" style="background:#4A9AA8"></i>Eiweiß</span><em>${r.protein*4} kcal</em></div>
+        <div><b>${r.carbs} g</b><span><i class="md" style="background:#C08A3E"></i>Kohlenhydrate</span><em>${r.carbs*4} kcal</em></div>
+        <div><b>${r.fat} g</b><span><i class="md" style="background:#9468B8"></i>Fett</span><em>${r.fat*9} kcal</em></div>
       </div>
       ${(()=>{ if(cutStats()) return ""; return r.weeks?`<div class="nu-eta">Ziel ca. <b>${sDate(Date.now()+r.weeks*7*864e5)}</b> (${r.weeks} Wochen)</div>`:""; })()}
       ${r.note?`<div class="nu-hint warn">${r.note}</div>`:""}
@@ -4466,7 +4469,7 @@ function renderTracking(){
 
     <input type="file" id="foodPhoto" accept="image/*" style="display:none">
     <div class="fd-meals">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
-      return `<button class="fd-meal" data-act="mealOpen" data-m="${m}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc(MEAL_ICON[m])}</span><b>${l}</b><em>${mk?Math.round(mk).toLocaleString("de-DE"):"–"}</em><span class="fd-k">${mk?"kcal":"&nbsp;"}${items.length>1?` · ${items.length} Einträge`:""}</span></button>`; }).join("")}</div>
+      return `<button class="fd-meal" data-act="mealOpen" data-m="${m}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc(MEAL_ICON[m])}</span><b>${l}</b><em${mk?"":` class="fd-none"`}>${mk?Math.round(mk).toLocaleString("de-DE"):"+ Eintragen"}</em><span class="fd-k">${mk?"kcal":"&nbsp;"}${items.length>1?` · ${items.length} Einträge`:""}</span></button>`; }).join("")}</div>
     ${T ? `<div style="margin-top:12px">${kcalWeek(k, T)}</div>` : ""}`;
 }
 

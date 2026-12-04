@@ -1495,6 +1495,10 @@ body.kp-open .dock{display:none!important}
 .inf-c{background:var(--tile);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .inf-h{display:flex;align-items:baseline;gap:8px}.inf-h b{flex:1;font-size:16px;color:var(--ink)}.inf-h em{font-style:normal;font-size:20px;font-weight:700;color:var(--accent)}
 .inf-t{font-size:14px;color:var(--muted);line-height:1.45;margin-top:4px}
+
+.aw-r{min-width:90px;display:flex;justify-content:flex-end}
+.aw-tmr{width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center}.aw-tmr svg{width:21px;height:21px}
+.timer-fab[hidden]{display:none}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -2725,7 +2729,7 @@ function _renderWorkout(){
   const w = AW(a);
   const {done,total} = progressOf(a);
   $("workout").innerHTML = `
-    <div class="aw-head"><button class="link" data-act="minimize">‹ Übersicht</button><span class="aw-time" data-elapsed></span><span style="min-width:90px"></span></div>
+    <div class="aw-head"><button class="link" data-act="minimize">‹ Übersicht</button><span class="aw-time" data-elapsed></span><span class="aw-r"><button class="aw-tmr" data-act="timerOpen" aria-label="Pausentimer">${IC.timer}</button></span></div>
     <div class="sheet-scroll">
       <div class="aw-title">${w.name}</div>
       <div class="pv-meta" style="margin-top:0">${done} von ${total} Sätzen erledigt<span class="eta" data-eta>${etaText()}</span></div>
@@ -3169,10 +3173,7 @@ function restLeft(){ return S.active && S.active.restEnd ? (S.active.restEnd-Dat
 function updateFab(){
   const fab = $("fab"), dock=$("dock");
   const show = !!S.active && UI.workoutOpen;
-  dock.classList.toggle("show", show);
   dock.classList.toggle("on-sheet", !!UI.ex);
-  $("workout").classList.toggle("has-dock", show);
-  $("exsheet").classList.toggle("has-dock", show);
   // Weiter-Button im Dock, sobald alle Sätze der Übung erledigt sind
   let nextHtml="";
   if(show && UI.ex){
@@ -3184,8 +3185,11 @@ function updateFab(){
   }
   const dn=$("dockNext"); if(dn._h!==nextHtml){ dn.innerHTML=nextHtml; dn._h=nextHtml; }
   $("exsheet").classList.toggle("has-next", !!nextHtml);
+  // Dock nur, wenn eine Pause läuft/gerade endete oder der Weiter-Button da ist
+  const left = show ? restLeft() : null, vis = show && (left!=null || !!nextHtml);
+  dock.classList.toggle("show", vis); fab.hidden = left==null;
+  $("workout").classList.toggle("has-dock", vis); $("exsheet").classList.toggle("has-dock", vis);
   if(!show) return;
-  const left = restLeft();
   let cls, html;
   if(left==null){ cls="timer-fab"; html=`<span class="ic">${IC.timer}<span class="lbl">Pausentimer</span></span><span class="tt sm">${fmtTime(curRest())}</span>`; }
   else if(left>0){ const tot=(S.active.restTotal||S.settings.rest); cls="timer-fab run";
@@ -6488,6 +6492,7 @@ document.addEventListener("click", ev=>{
       if(S.active && S.active.workoutId!==b.dataset.w){ S.active=null; }
       startWorkout(b.dataset.w); break;
     case "minimize": closeWorkout(); break;
+    case "timerOpen": ensureAudio(); openTimer(); break;
     case "openEx": openEx(b.dataset.ex); break;
     case "closeEx": closeEx(); break;
     case "check": {

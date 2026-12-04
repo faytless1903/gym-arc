@@ -970,7 +970,6 @@ html,body{overflow-x:clip}
 .hchip.up{background:var(--good-soft);color:var(--good)}
 .hchip.same{background:var(--tile);color:var(--muted)}
 .hchip.down{background:var(--bad-soft);color:var(--bad)}
-.ex-meta .ex-plan.mute{color:var(--muted)}
 .hd-card{background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:10px}
 .hd-top{display:flex;align-items:center;gap:12px}
 .hd-top .ex-thumb{width:46px;height:46px;border-radius:12px}
@@ -6109,7 +6108,7 @@ function libListHTML(){
   if(mine) items.sort((a,b)=>planIds.indexOf(a.id)-planIds.indexOf(b.id));
   if(!items.length) return `<div class="empty">${mine&&!q?"Noch keine Übungen in deinen Splits. Tippe unter „Alle“ eine Übung an und füge sie einem Split hinzu.":"Keine Übung gefunden."}</div>`;
   return `<div class="ex-list">${items.map(x=>{ const ex={...(exDef(x.id)||{}), id:x.id, muscle:x.prim}; const wh=inPlanWhere(x.id);
-    return `<button class="ex-row" data-act="libOpen" data-id="${x.id}">${thumb(ex)}<div style="min-width:0"><div class="ex-name">${esc(exNameOf(x.id))}</div><div class="ex-meta"><span>${esc(x.equip)}</span><span>${esc(x.prim)}</span>${wh.length?`<span class="ex-plan${mine?" mute":""}">${wh.join(", ")}</span>`:""}</div></div></button>`; }).join("")}</div>`;
+    return `<button class="ex-row" data-act="libOpen" data-id="${x.id}">${thumb(ex)}<div style="min-width:0"><div class="ex-name">${esc(exNameOf(x.id))}</div><div class="ex-meta"><span>${esc(x.equip)}</span><span>${esc(x.prim)}</span>${wh.length&&!mine?`<span class="ex-plan">${wh.join(", ")}</span>`:""}</div></div></button>`; }).join("")}</div>`;
 }
 function libOpen(id){
   const x=libFind(id); if(!x) return;

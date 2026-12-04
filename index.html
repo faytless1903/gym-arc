@@ -307,7 +307,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .nd-r .fb-t i.k{background:var(--accent-fill)}.nd-r .fb-t i.p{background:#4A9AA8}.nd-r .fb-t i.c{background:#C08A3E}.nd-r .fb-t i.f{background:#9468B8}.nd-r .fb-t i.fi{background:var(--good)}.nd-r .fb-t i.over{background:var(--bad)}
 .nd-ms{display:flex;flex-direction:column;gap:6px}.nd-m{display:flex;justify-content:space-between;gap:10px;background:var(--tile);border-radius:12px;padding:10px 12px;font-size:14px}.nd-m span{color:var(--muted);text-align:right}
 .co-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-right:44px}.co-log:empty{display:none}.co-log{max-height:52vh;overflow-y:auto;margin-bottom:10px}
-.co-tips{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.co-tips button{background:var(--tile);color:var(--ink);border-radius:14px;padding:11px 12px;text-align:left;font-weight:600;font-size:14px}
+.co-tips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.co-tips button{background:var(--tile);color:var(--ink);border-radius:999px;padding:9px 14px;text-align:left;font-weight:500;font-size:14px}
 .co-in{display:grid !important;grid-template-columns:minmax(0,1fr) 52px;gap:8px}.co-in input{border:0;border-radius:14px;background:var(--tile);color:var(--ink);padding:0 14px;font:inherit;font-size:16px;min-height:52px;width:100%;box-sizing:border-box}.co-in .m-btn{margin:0;padding:0;font-size:20px;width:52px}
 .fe-save2{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}.fe-save2 .m-btn{margin:0}
 
@@ -4592,7 +4592,7 @@ function mealOpen(m){
   const t=items.reduce((a,i)=>({kcal:a.kcal+(+i.kcal||0),p:a.p+(+i.p||0),c:a.c+(+i.c||0),f:a.f+(+i.f||0)}),{kcal:0,p:0,c:0,f:0});
   modal(`<h3>${l}</h3>
     ${items.length?`<div class="ml-sum">${Math.round(t.kcal)} kcal · E ${Math.round(t.p)} g · K ${Math.round(t.c)} g · F ${Math.round(t.f)} g</div>`:`<p>Noch nichts eingetragen.</p>`}
-    <div class="ml-list">${items.map((it,i)=>`<button class="ml-it" data-act="foodEdit" data-m="${m}" data-i="${i}">${foodIc(it, m)}<div><b>${esc(it.name||"Mahlzeit")}${(it.sides||[]).length?`<small> + ${esc(it.sides.map(s=>s.name).join(", "))}</small>`:""}</b><span>E ${Math.round(it.p)} · K ${Math.round(it.c)} · F ${Math.round(it.f)}</span></div><em>${Math.round(it.kcal)} kcal</em></button>`).join("")}</div>
+    <div class="ml-list">${items.map((it,i)=>`<button class="ml-it" data-act="foodEdit" data-m="${m}" data-i="${i}">${foodIc(it, m)}<div><b>${esc(it.name||"Mahlzeit")}${(it.sides||[]).length?`<small> + ${esc(it.sides.map(s=>s.name).join(", "))}</small>`:""}</b>${mBar(it.p,it.c,it.f)}</div><em>${Math.round(it.kcal)} kcal</em></button>`).join("")}</div>
     <button class="m-btn pri" data-act="foodAdd" data-m="${m}">+ Hinzufügen</button>`);
 }
 /* ================= Favoriten & eigene Rezepte ================= */

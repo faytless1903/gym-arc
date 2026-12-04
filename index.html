@@ -646,11 +646,13 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .wk7.today{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent-fill)}.wk7.today i{color:var(--ink)}
 .hw-home .hw{margin-top:12px;padding:24px 22px 28px}.hw-home .hw-n{font-size:48px}.hw-home .hw-fig{width:122px;height:122px;top:22px;right:14px}.hw-home .hw-m{margin-top:6px}
 .hw-sub{display:flex;justify-content:space-between;align-items:center;gap:10px}.hw-sub .pill-btn{height:34px;padding:0 14px;font-size:14px}
-.hw-home .w-card{background:linear-gradient(180deg,#0E1A33 0%,#0B1428 60%,#141B2B 100%);box-shadow:inset 0 0 0 1px rgba(111,168,255,.08);color:#fff}
-:root[data-theme=light] .hw-home .w-card{background:linear-gradient(180deg,#1A2C55 0%,#14213F 60%,#101A33 100%)}
-@media (prefers-color-scheme: light){ :root:not([data-theme=dark]) .hw-home .w-card{background:linear-gradient(180deg,#1A2C55 0%,#14213F 60%,#101A33 100%)} }
-.hw-home .w-card .w-name{color:#fff}.hw-home .w-card .w-last{color:rgba(160,190,255,.75)}.hw-home .w-card .chev{color:rgba(160,190,255,.5)}
-.hw-home .w-card .w-badge{background:rgba(30,123,255,.16);--fig:#6FA8FF}
+.hw-home .w-card{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(111,168,255,.22)}
+:root[data-theme=light] .hw-home .w-card{background:var(--surface);box-shadow:inset 0 0 0 1.5px rgba(30,123,255,.25)}
+@media (prefers-color-scheme: light){ :root:not([data-theme=dark]) .hw-home .w-card{background:var(--surface);box-shadow:inset 0 0 0 1.5px rgba(30,123,255,.25)} }
+.hw-home .w-card .w-last{color:rgba(160,190,255,.7)}.hw-home .w-card .chev{color:rgba(160,190,255,.5)}
+:root[data-theme=light] .hw-home .w-card .w-last{color:var(--muted)}:root[data-theme=light] .hw-home .w-card .chev{color:var(--faint)}
+@media (prefers-color-scheme: light){ :root:not([data-theme=dark]) .hw-home .w-card .w-last{color:var(--muted)} :root:not([data-theme=dark]) .hw-home .w-card .chev{color:var(--faint)} }
+.hw-home .w-card .w-badge{background:rgba(30,123,255,.16)}
 .hw-meta{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 14px;font-size:13.5px;color:var(--muted)}
 .hw-meta .link{font-size:14px;font-weight:600;color:var(--accent)}
 .hw-home .w-card .w-last{margin-top:2px}

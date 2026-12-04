@@ -1503,6 +1503,18 @@ body.kp-open .dock{display:none!important}
 
 .hw-go.rest.over{background:var(--accent-fill)}.hw-go.over em{font-size:17px}
 .hw-go.rd-pulse{animation:rdGlow 1.2s ease-in-out 3}
+
+/* ===== Fenster & Hintergrund-Zoom wie iOS: eine Kurve, eine Dauer, GPU-Ebenen vorbereitet ===== */
+:root{--ios-ease:cubic-bezier(.32,.72,0,1);--ios-dur:.46s}
+#home{transition:transform var(--ios-dur) var(--ios-ease),border-radius var(--ios-dur) var(--ios-ease),background-color var(--ios-dur) var(--ios-ease);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+html,body{transition:background-color var(--ios-dur) var(--ios-ease)}
+body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity .3s var(--ios-ease)}
+.modal{transition:background var(--ios-dur) var(--ios-ease),visibility 0s linear var(--ios-dur)}
+.modal.open{transition:background var(--ios-dur) var(--ios-ease)}
+.modal .modal-box{transform:translate3d(0,calc(100% + 40px),0);opacity:1;transition:transform var(--ios-dur) var(--ios-ease);will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.modal.open .modal-box{transform:translate3d(0,0,0)}
+.sheet{transition:transform var(--ios-dur) var(--ios-ease);will-change:transform}
+@media (prefers-reduced-motion: reduce){#home,.modal,.modal.open,.modal .modal-box,.sheet{transition:none}}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -6316,9 +6328,9 @@ function modal(html){ const M=$("modal"), B=$("modalbox"), wasOpen=M.classList.c
   if(wasOpen){ B.classList.remove("swap"); void B.offsetWidth; B.classList.add("swap"); }
   mLock(); clearTimeout(modal.t); B.classList.remove("st-modal");
   B.innerHTML=`<div class="m-top"><button class="m-x" data-act="closeModal" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>`+html; B.scrollTop=0; M.classList.add("open"); }
-function closeModal(){ const M=$("modal"); if(!M.classList.contains("open")) return; try{ if(KP.inp && M.contains(KP.inp)) kpHide(false); }catch(_){} M.classList.remove("open"); if(typeof nutriPendingRender!=="undefined" && nutriPendingRender) setTimeout(()=>{ if(nutriPendingRender) nutriRerender(); },460); $("modalbox").classList.remove("swap");
-  clearTimeout(modal.t); modal.t=setTimeout(()=>{ if(!M.classList.contains("open")) mUnlock(); },280);
-  if(UI.tab==="nutrition" && UI.nuTab==="cook") setTimeout(()=>{ if(!M.classList.contains("open")) keepScrollHome(renderHome); },460); }
+function closeModal(){ const M=$("modal"); if(!M.classList.contains("open")) return; try{ if(KP.inp && M.contains(KP.inp)) kpHide(false); }catch(_){} M.classList.remove("open"); if(typeof nutriPendingRender!=="undefined" && nutriPendingRender) setTimeout(()=>{ if(nutriPendingRender) nutriRerender(); },560); $("modalbox").classList.remove("swap");
+  clearTimeout(modal.t); modal.t=setTimeout(()=>{ if(!M.classList.contains("open")) mUnlock(); },470);
+  if(UI.tab==="nutrition" && UI.nuTab==="cook") setTimeout(()=>{ if(!M.classList.contains("open")) keepScrollHome(renderHome); },560); }
 function closeModalUser(){ UI.mealOpen=null; closeModal(); }
 function finishAsk(){
   const a=S.active; const {done,total}=progressOf(a);

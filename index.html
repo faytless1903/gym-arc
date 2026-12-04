@@ -760,6 +760,20 @@ body.sp-in #home{animation:spApp .45s .98s cubic-bezier(.2,.8,.2,1) both}
 @keyframes fbRing{from{stroke-dashoffset:var(--C0)}}
 @keyframes fbBar{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion: reduce){#finB,#finB *{animation:none!important}}
+/* Tab-Wechsel: kurzes Überblenden */
+#home.tab-in{animation:tabIn .18s ease-out}
+@keyframes tabIn{from{opacity:0}to{opacity:1}}
+/* Neuer aktiver Satz: Hervorhebung gleitet herein */
+.set-r.active.just{animation:actIn .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes actIn{from{background:var(--tile);transform:translateY(-6px)}to{transform:none}}
+/* Gewichtsdiagramm: Ø-Linie zeichnet sich von links nach rechts, Fläche blendet ein */
+.bc-draw .bc-avg{stroke-dasharray:1;stroke-dashoffset:1;animation:bcDraw 1s .1s cubic-bezier(.4,0,.2,1) forwards}
+.bc-draw path[fill^="url(#bcg)"]{animation:fbIn .6s .6s ease both}
+.bc-draw .bc-dot{animation:fbIn .4s .2s ease both}
+@keyframes bcDraw{to{stroke-dashoffset:0}}
+/* Tracking: Balken gleiten zum neuen Wert */
+.trk-anim .fb-t i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion: reduce){#home.tab-in,.set-r.active.just,.bc-draw .bc-avg,.bc-draw path,.bc-draw .bc-dot{animation:none!important;stroke-dashoffset:0}.trk-anim .fb-t i{transition:none}}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -2015,10 +2029,29 @@ const UI = { tab:"train", preview:null, workoutOpen:false, ex:null, timerOpen:fa
 /* ================= Home ================= */
 function nameSync(){ const P={}; PLAN.workouts.forEach(w=>w.exercises.forEach(e=>P[e.id]=e.name)); (S.history||[]).forEach(h=>(h.exercises||[]).forEach(e=>{ if(P[e.exId] && e.name!==P[e.exId]) e.name=P[e.exId]; })); }
 // Tabwechsel: neue Seite im selben Frame einblenden (vorher blitzte sie erst voll auf und blendete dann nochmal ein)
-function renderHome(){ renderHomeInner(); if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
+function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
 // Laufendes Training eines gelöschten Splits verwerfen – sonst stürzt die App beim Antippen ab
 function activeOrphanFix(){ if(!S.active || !CLOUD_LOADED || typeof W!=="function" || AW(S.active)) return false;
   S.active=null; persist(); try{ document.body.classList.toggle("has-resume", false); }catch(_){} try{ renderResume(); }catch(_){} try{ updateFab(); }catch(_){} return true; }
+/* Kleine Animationen nach dem Neuzeichnen: Tracking zählt/gleitet zum neuen Wert, Gewichtslinie zeichnet sich beim Öffnen */
+function homeAnims(){
+  const reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const home=$("home");
+  // Gewichtsdiagramm
+  if(UI._bcDraw){ const av=home.querySelector(".bc-avg"); if(av){ UI._bcDraw=false; if(!reduce) av.closest("svg").classList.add("bc-draw"); } else if(UI.tab!=="progress") UI._bcDraw=false; }
+  // Tracking
+  const kb=home.querySelector(".fd-kcal b"), sum=kb && kb.closest(".fd-sum");
+  if(!kb || !sum){ return; }
+  const day=UI.foodDay||todayKey(), raw=kb.textContent.trim(), val=(raw.startsWith("+")?-1:1)*parseInt(raw.replace(/[^0-9]/g,""),10);
+  const bars=[...sum.querySelectorAll(".fb-t i")], ws=bars.map(i=>i.style.width);
+  const prev=UI._trk; UI._trk={day, val, ws};
+  if(reduce || !prev || prev.day!==day || (prev.val===val && prev.ws.join()===ws.join())) return;
+  bars.forEach((i,k)=>{ if(prev.ws[k]!=null) i.style.width=prev.ws[k]; }); void sum.offsetWidth; sum.classList.add("trk-anim"); bars.forEach((i,k)=>i.style.width=ws[k]);
+  if(prev.val!==val){ const a=prev.val, b=val, t0=performance.now(), D=650;
+    const fmt=v=>v>=0? Math.round(v).toLocaleString("de-DE") : "+"+Math.round(-v).toLocaleString("de-DE");
+    const step=now=>{ if(!kb.isConnected) return; const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3); kb.textContent=fmt(a+(b-a)*e); if(p<1) requestAnimationFrame(step); };
+    kb.textContent=fmt(a); requestAnimationFrame(step); }
+}
 function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix(); }catch(_){}
   const el = $("home");
   const view = UI.tab+"|"+(UI.tab==="nutrition"?UI.nuTab:"");
@@ -2653,7 +2686,7 @@ function closeEx(){ UI.ex=null; $("exsheet").classList.remove("open"); $("scrim2
 function activeIdx(x){ return x.sets.findIndex(s=>!s.done); }
 function setRow(e, s, i, label, isActive, warm, locked){
   const rm = warm ? null : repMax(num(s.kg), num(s.reps), e.reps);
-  return `<div class="set-r ${s.done?"done":""} ${s.skip?"skip":""} ${isActive?"active":""} ${warm?"warm":""} ${UI.pop && UI.pop===(warm?"w:":"")+e.id+":"+i?"pop":""}">
+  return `<div class="set-r ${s.done?"done":""} ${s.skip?"skip":""} ${isActive?"active":""}${isActive && UI.ckT && Date.now()-UI.ckT<500 ? " just":""} ${warm?"warm":""} ${UI.pop && UI.pop===(warm?"w:":"")+e.id+":"+i?"pop":""}">
     <div class="num">${warm?"Aufwärmen":"Satz "+label}</div>
     <div class="sv"><input type="text" inputmode="decimal" placeholder="${e.equip==="Körpergewicht"?"0":"–"}" value="${fmtNum(num(s.kg))}" data-in="kg" data-i="${i}" ${warm?'data-warm="1"':""}><small>kg</small><span class="sx">×</span>
     <input type="text" inputmode="numeric" placeholder="${e.reps}" value="${s.reps??""}" data-in="reps" data-i="${i}" ${warm?'data-warm="1"':""}><small>Wdh</small></div>
@@ -3343,7 +3376,7 @@ function bodyChart(list){
     ${avgPts.length>1?`<path d="${smoothPath(avgPts)} L${avgPts[avgPts.length-1][0]},${H0-pb} L${avgPts[0][0]},${H0-pb} Z" fill="url(#bcg)" stroke="none"/>`:""}
     ${planPts.length===2?`<line x1="${pl+(planPts[0].t-t0)/span*(W0-pl-pr)}" y1="${Y(planPts[0].v)}" x2="${pl+(planPts[1].t-t0)/span*(W0-pl-pr)}" y2="${Y(planPts[1].v)}" class="bc-plan"/>`:""}
     ${tIn?`<line x1="${pl}" x2="${W0-pr}" y1="${Y(cs.targetKg)}" y2="${Y(cs.targetKg)}" class="bc-goal"/><text x="${W0-pr}" y="${Y(cs.targetKg)-5}" class="bc-ax bc-gt" text-anchor="end">Ziel ${fmtNum(cs.targetKg)} kg</text>`:""}
-    ${avgPts.length>1?`<path d="${smoothPath(avgPts)}" class="bc-avg"/>`:""}
+    ${avgPts.length>1?`<path d="${smoothPath(avgPts)}" class="bc-avg" pathLength="1"/>`:""}
     ${pts.map((p,i)=>{ const o=bodyOld(p), a=avgOf(p); return `<circle cx="${X(p.d)}" cy="${Y(p.kg)}" r="4" class="bc-dot${o?" old":""}"/><rect x="${X(p.d)-10}" y="${pt}" width="20" height="${H0-pt-pb}" fill="transparent" data-bt="${fmtD(p.d)}: ${fmtNum(p.kg)} kg${o?" · alte Messung":a!=null?` · Ø7 ${fmtNum(Math.round(a*10)/10)} kg`:` · Ø7 ab ${fmtD(avgFrom)}`}"/>`; }).join("")}
   </svg>`;
 }
@@ -6350,7 +6383,7 @@ document.addEventListener("click", ev=>{
   const act=b.dataset.act;
   const a=S.active;
   switch(act){
-    case "tab": UI.tab=b.dataset.tab; window.scrollTo(0,0); renderHome(); break;
+    case "tab": { const ch=UI.tab!==b.dataset.tab; UI.tab=b.dataset.tab; if(ch) UI._bcDraw=true; window.scrollTo(0,0); renderHome(); if(ch){ const h=$("home"); h.classList.remove("tab-in"); void h.offsetWidth; h.classList.add("tab-in"); } break; }
     case "delAsk": ev.stopPropagation(); {
       const h=S.history.find(x=>x.id===b.dataset.id); if(!h) break; const d=new Date(h.start);
       modal(`<h3>Training löschen?</h3><p>${esc(h.name)} vom ${d.toLocaleDateString("de-DE")} wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</p>
@@ -6552,7 +6585,7 @@ document.addEventListener("click", ev=>{
     case "stgApply": stagApply(b.dataset.ex); break;
     case "stgOpen": stagModal(b.dataset.ex); break;
     case "rtToggle": { const n=NU(); n.useReal=!n.useReal; if(n.useReal) n.kcalAdj=0; saveNutri(); keepScrollHome(renderHome); toast(n.useReal?"Rechnet jetzt mit deinem echten Bedarf":"Rechnet wieder mit der Formel"); break; }
-    case "progTab": UI.progTab=b.dataset.t; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } break;
+    case "progTab": UI.progTab=b.dataset.t; UI._bcDraw=true; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } break;
     case "bcRange": UI.bcRange=b.dataset.k; keepScrollHome(renderHome); break;
     case "bodyFix": { UI.bodyFix=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); el.select&&el.select(); }catch(_){ } },80); break; }
     case "bodyEdit": { UI.bodyEdit=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); }catch(_){ } },80); break; }

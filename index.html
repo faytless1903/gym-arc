@@ -3242,7 +3242,7 @@ function restDoneFlash(){
   const hg = !UI.workoutOpen && UI.tab==="train" ? document.querySelector(".hw-run .hw-go") : null;
   if(hg){ UI.rdHero=true; hg._h=null; hg.classList.add("rest","over"); hg.innerHTML=`<b>Pause vorbei</b><em>Weiter</em>`; hg.classList.remove("rd-pulse"); void hg.offsetWidth; hg.classList.add("rd-pulse");
     clearTimeout(rdT); rdT=setTimeout(()=>{ UI.rdHero=false; try{ heroRest(); }catch(_){} }, 30000); return; }
-  let el=$("restDone"); if(!el){ el=document.createElement("div"); el.id="restDone"; document.body.appendChild(el); }
+  let el=$("restDone"); if(!el){ el=document.createElement("div"); el.id="restDone"; el.dataset.act="rdGo"; el.setAttribute("role","button"); el.style.cursor="pointer"; document.body.appendChild(el); }
   el.innerHTML=`<div class="rd-txt"><div class="rd-t">Pause vorbei</div><div class="rd-s">${sub}</div></div><button class="rd-go" data-act="rdGo">Weiter</button>`;
   rdPlace(el); el.classList.remove("show"); void el.offsetWidth; el.classList.add("show"); rdPlace(el); document.body.classList.add("rd-show");
   clearTimeout(rdT); rdT=setTimeout(hideRestDone, 10000);

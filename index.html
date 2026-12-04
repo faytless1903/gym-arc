@@ -635,7 +635,8 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .hw-go{position:relative;overflow:hidden;gap:10px;display:flex;align-items:center;justify-content:center;margin-top:14px;height:48px;border-radius:14px;background:#1E7BFF;font-weight:700;font-size:16px;color:#fff}
 .hw-go.rest{justify-content:space-between;padding:0 18px}.hw-go b{position:relative;font-weight:700}.hw-go em{position:relative;font-style:normal;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
 .hw-rest{position:absolute;inset:0;background:#3D93FF;transform-origin:left;transform:scaleX(var(--p));transition:transform 1s linear;opacity:.55}
-.wcal{display:flex;gap:6px;margin:16px 0 4px}
+.wk-h{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 0}.wk-h span{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.wk-h b{font-size:13px;font-weight:600;color:var(--accent)}
+.wcal{display:flex;gap:6px;margin:6px 0 4px}
 .wk7{flex:1;text-align:center;padding:9px 0 10px;border-radius:16px}
 .wk7 span{display:block;font-size:11.5px;font-weight:600;color:var(--muted)}
 .wk7.done span,.wk7.plan span,.wk7.today span{color:var(--accent)}
@@ -1985,7 +1986,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
   const estMin = w => { const m=w.exercises.reduce((t,e)=>t+(e.sets||0)*(45+(e.rest||S.settings.rest||120)),0)/60; return Math.max(5,Math.round(m/5)*5); };
   const ndCap = nextDayTxt.charAt(0).toUpperCase()+nextDayTxt.slice(1);
   const heroLbl = runW ? "Läuft gerade" : !PLAN.days.length ? "Als Nächstes" : (todayIsT && !doneToday) ? "Heute dran" : "Als Nächstes · "+ndCap;
-  const weekRow = PLAN.days.length ? `<div class="wcal">${WK.map(d=>`<div class="wk7 ${d.h?"done":d.tday&&!d.missed?"plan":""} ${d.today?"today":""}"><span>${d.n}</span><i>${d.h?CKI:d.date}</i></div>`).join("")}</div>` : "";
+  const weekRow = PLAN.days.length ? `<div class="wk-h"><span>${esc(PLAN.name)} · Woche ${weekNo()}</span><b>${Math.min(doneThisWeek,99)}/${PLAN.days.length} erledigt</b></div><div class="wcal">${WK.map(d=>`<div class="wk7 ${d.h?"done":d.tday&&!d.missed?"plan":""} ${d.today?"today":""}"><span>${d.n}</span><i>${d.h?CKI:d.date}</i></div>`).join("")}</div>` : "";
   const runBlock = ()=>{ const a=S.active, aw=AW(a); const {done,total}=progressOf(a); const pct=total?Math.round(done/total*100):0;
     let cur=null, nr=0; for(const e of aw.exercises){ const x=a.ex[e.id]; if(!x) continue; const wu=(x.wu||[]).some(t=>!t.done) && !x.sets.some(t=>t.done); const i=x.sets.findIndex(t=>!t.done); if(wu||i>=0){ cur=e; nr=wu?0:i+1; break; } }
     return `<div class="hw-run"><div class="hw-rt"><span>${done} von ${total} Sätzen</span><span><span data-elapsed></span>${esc(etaText()||"")}</span></div>
@@ -2006,7 +2007,6 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
     <div class="h-sub hw-sub"><span>${WEEKDAYS[now.getDay()]}, ${now.toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</span><button class="pill-btn hist-open" data-act="tab" data-tab="history">${IC.clock}Verlauf</button></div>
     ${weekRow}
     ${hero}
-    <div class="hw-meta"><span>${esc(PLAN.name)} · Woche ${weekNo()} · ${Math.min(doneThisWeek,99)}/${PLAN.days.length} Trainings</span></div>
     ${!PLAN.days.length && PLAN.workouts.length?`<div class="today-line" style="margin:0 2px 12px">${todayLine}</div>`:""}
     ${others.map(w=>{ const ld=lastWorkoutDate(w.id); const lh=S.history.find(x=>x.workoutId===w.id);
       return `<button class="w-card" data-act="preview" data-w="${w.id}">

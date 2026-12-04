@@ -2073,7 +2073,8 @@ function lastFor(exId){
 }
 function lastWorkoutDate(wid){ const h = S.history.find(x=>x.workoutId===wid); return h? new Date(h.start):null; }
 function sDate(d){ const x=new Date(d), o={day:"numeric",month:"short"}; if(x.getFullYear()!==new Date().getFullYear()) o.year="numeric"; return x.toLocaleDateString("de-DE",o); }
-function mBar(p,c,f){ p=+p||0; c=+c||0; f=+f||0; const t=p*4+c*4+f*9; if(!t) return ""; return `<div class="mbar"><i class="p" style="flex:${p*4/t}"></i><i class="c" style="flex:${c*4/t}"></i><i class="f" style="flex:${f*9/t}"></i></div>`; }
+// Balken nach Gramm (passt zu den angezeigten g-Werten)
+function mBar(p,c,f){ p=Math.max(0,+p||0); c=Math.max(0,+c||0); f=Math.max(0,+f||0); const t=p+c+f; if(!t) return ""; return `<div class="mbar"><i class="p" style="flex:${p/t}"></i><i class="c" style="flex:${c/t}"></i><i class="f" style="flex:${f/t}"></i></div>`; }
 const MLEG=`<div class="mleg"><span><i style="background:#4A9AA8"></i>Eiweiß</span><span><i style="background:#C08A3E"></i>Kohlenhydrate</span><span><i style="background:#9468B8"></i>Fett</span></div>`;
 function relDay(d){
   const today = new Date(); today.setHours(0,0,0,0);

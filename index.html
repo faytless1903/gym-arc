@@ -6326,9 +6326,15 @@ function mUnlock(){ document.body.classList.remove("m-lock"); }
   document.addEventListener("wheel", e=>{ if(!document.body.classList.contains("m-lock")) return; const box=$("modalbox"); if(box && box.contains(e.target) && canScroll(e.target,-e.deltaY)) return; e.preventDefault(); }, {passive:false});
 })();
 function modal(html){ const M=$("modal"), B=$("modalbox"), wasOpen=M.classList.contains("open");
+  const h0 = wasOpen ? B.getBoundingClientRect().height : 0;
   if(wasOpen){ B.classList.remove("swap"); void B.offsetWidth; B.classList.add("swap"); }
   mLock(); clearTimeout(modal.t); B.classList.remove("st-modal");
-  B.innerHTML=`<div class="m-top"><button class="m-x" data-act="closeModal" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>`+html; B.scrollTop=0; M.classList.add("open"); }
+  B.innerHTML=`<div class="m-top"><button class="m-x" data-act="closeModal" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>`+html; B.scrollTop=0; M.classList.add("open");
+  // Fensterwechsel: Höhe weich angleichen statt springen
+  if(wasOpen && !matchMedia("(prefers-reduced-motion: reduce)").matches){ clearTimeout(B._ht); B.style.transition=""; B.style.height="";
+    const h1=B.getBoundingClientRect().height;
+    if(Math.abs(h1-h0)>6){ B.style.height=h0+"px"; void B.offsetHeight; B.style.transition="height .36s var(--ios-ease)"; B.style.height=h1+"px";
+      B._ht=setTimeout(()=>{ B.style.transition=""; B.style.height=""; },400); } } }
 function closeModal(){ const M=$("modal"); if(!M.classList.contains("open")) return; try{ if(KP.inp && M.contains(KP.inp)) kpHide(false); }catch(_){} M.classList.remove("open"); if(typeof nutriPendingRender!=="undefined" && nutriPendingRender) setTimeout(()=>{ if(nutriPendingRender) nutriRerender(); },560); $("modalbox").classList.remove("swap");
   clearTimeout(modal.t); modal.t=setTimeout(()=>{ if(!M.classList.contains("open")) mUnlock(); },470);
   if(UI.tab==="nutrition" && UI.nuTab==="cook") setTimeout(()=>{ if(!M.classList.contains("open")) keepScrollHome(renderHome); },560); }

@@ -557,7 +557,10 @@
     if(mt && box.querySelector(".ga-acc")){ box.innerHTML = mt.outerHTML + html; box.scrollTop = top; } else modal(html);
   }
   async function accList(){
-    modal('<h3>Konten & Kosten</h3><p class="nu-hint">Wird geladen …</p>');
+    // aus den Einstellungen heraus: erst laden, dann einmal wechseln (kein kurzes „Wird geladen“-Fenster dazwischen)
+    var btn = document.querySelector('[data-gacc="accs"]');
+    if(btn && document.getElementById("modal").classList.contains("open")){ btn.textContent = "Wird geladen …"; btn.disabled = true; }
+    else modal('<h3>Konten & Kosten</h3><p class="nu-hint">Wird geladen …</p>');
     try{ ACC.all = await rpc("ga_accounts") || []; accRender(); }
     catch(e){ modal('<h3>Konten & Kosten</h3><p>Konnte nicht geladen werden.</p><button class="m-btn" data-act="settings">Zurück</button>'); }
   }

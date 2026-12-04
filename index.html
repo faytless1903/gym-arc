@@ -145,8 +145,6 @@ body.has-resume .home.fit{padding-bottom:calc(var(--safe-b) + 160px)}
 .resume b{font-size:16px}.resume small{font-size:12px}
 .resume .rs-r>span{padding:6px 12px;font-size:14px}.resume .rs-r em{font-size:21px}.resume .rs-r i{font-size:11px;margin-bottom:1px}
 body.has-resume .home{padding-bottom:calc(var(--tb-h,64px) + 96px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .resume{background:color-mix(in srgb,var(--accent) 62%,#000)}}
-:root[data-theme=dark] .resume{background:color-mix(in srgb,var(--accent) 62%,#000)}
 
 /* Einheitliche Abstände & Formen */
 .w-card,.hist-item,.hd-card,.ed-row,.pcard,.wc,.shop-page .sx-card,.ob-opt{margin-bottom:12px}
@@ -791,7 +789,7 @@ body.rd-show #dockNext,body.rd-show #fab{visibility:hidden}
 #restDone .rd-t{font-size:20px;font-weight:800;line-height:1.1}
 #restDone .rd-s{font-size:13px;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #restDone .rd-go{flex-shrink:0;background:#fff;color:var(--accent);font-weight:800;font-size:16px;border-radius:14px;padding:12px 18px}
-@keyframes rdGlow{50%{box-shadow:0 0 0 6px rgba(51,70,255,.35),0 10px 30px rgba(0,0,0,.25)}}
+@keyframes rdGlow{50%{box-shadow:0 0 0 6px rgba(30,123,255,.35),0 10px 30px rgba(0,0,0,.25)}}
 /* Läuft das Training im Hintergrund, liegt der Hinweis genau über der "… läuft"-Karte */
 #restDone.on-resume{bottom:calc(var(--tb-h,64px) + 8px);width:calc(100% - 28px);max-width:492px;min-height:var(--rs-h,64px);border-radius:14px;padding:9px 12px 9px 16px;transform:translate(-50%,0) scale(.96);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #restDone.on-resume.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}

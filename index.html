@@ -680,6 +680,10 @@ body.kb-open .modal-box{max-height:calc(var(--vvh,100dvh) - 16px)!important;bord
 /* Essen hinzufügen: Suchfeld bleibt oben stehen, Treffer scrollen darunter */
 .modal-box .fa-c{position:sticky;top:-24px;z-index:2;background:var(--surface);margin:10px -20px 0;padding:10px 20px 6px}
 body.kb-open .modal-box .fa-c{padding-right:62px}
+.pv-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.pv-h span{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.pv-h em{font-style:normal;font-size:13px;color:var(--faint)}
+.pv-r{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--tile) 60%,transparent);margin-bottom:6px}
+.pv-r span{width:56px;font-size:13px;font-weight:600;color:var(--faint)}.pv-r b{font-size:18px;font-weight:700;color:var(--muted)}
+.pv-r small{font-size:.58em;font-weight:600;margin-left:.15em}.pv-r i{font-style:normal;font-weight:400;color:var(--faint);margin:0 2px}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -2599,8 +2603,8 @@ function _renderEx(){
   if(last){
     const d = new Date(last.h.start);
     const ls = last.e.sets.filter(s=>!s.warm);
-    prev = `<div class="prev"><div class="prev-t">Letztes Mal: ${WEEKDAYS[d.getDay()]}, ${esc(last.h.name)} <span>(${relDay(d)})</span></div>
-      <div class="prev-g">${ls.map((s,i)=>`<span>Satz ${i+1}</span><span>${fmtNum(s.kg??0)} kg × ${s.reps??0}</span>`).join("")}</div></div>`;
+    prev = `<div class="prev"><div class="pv-h"><span>Letztes Mal</span><em>${WEEKDAYS[d.getDay()]} · ${relDay(d)}</em></div>
+      ${ls.map((s,i)=>`<div class="pv-r"><span>Satz ${i+1}</span><b>${fmtNum(s.kg??0)}<small>kg</small> <i>×</i> ${s.reps??0}<small>Wdh</small></b></div>`).join("")}</div>`;
   }
   $("exsheet").innerHTML = `
     <div class="grab"></div>

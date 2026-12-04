@@ -1462,6 +1462,19 @@ body.kp-open .dock{display:none!important}
 .lib-pr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lib-pr div{background:var(--tile);border-radius:12px;padding:10px 12px}.lib-pr span{display:block;font-size:11px;color:var(--muted);font-weight:600}.lib-pr b{font-size:15px}.lib-pr em{display:block;font-style:normal;font-size:11px;color:var(--faint);margin-top:2px}
 .sync{display:none}
 
+
+/* Verlauf: Satzvergleich als Pfeil-Zeilen */
+.cmp{margin-top:6px;border-radius:0;overflow:visible;background:none}
+.cmp-r{grid-template-columns:16px 70px 20px 1fr auto;padding:9px 2px;gap:0}
+.cmp.solo .cmp-r{grid-template-columns:16px 1fr auto}
+.cmp-r + .cmp-r{border-top:.5px solid var(--line)}
+.cmp-p{font-size:15px}.cmp-a{color:var(--faint);font-size:14px}
+.cmp-d.same{background:var(--tile)}
+.cmp-f{font-size:12px;color:var(--faint);margin:4px 2px 0}
+/* Training: Satz-Fortschritt als Strich */
+.ex-segs{display:flex;gap:3px;max-width:150px;margin:8px 0 2px}.ex-segs i{flex:1;height:4px;border-radius:2px;background:var(--tile)}.ex-segs i.on{background:var(--accent-fill)}
+.ex-row .ex-chev{color:var(--faint);font-size:22px;font-weight:400;line-height:1}
+.cal-sub{margin-left:auto;font-size:12px;color:var(--muted)}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -2424,11 +2437,9 @@ function cmpTable(sets, prev, ed){
   let rows="";
   for(let i=0;i<n;i++){
     const a=sets[i], b=P[i], dl=setDelta(a,b);
-    rows += `<div class="cmp-r"${ed && a && b ? ` data-pv="${num(b.kg)||0}|${num(b.reps)||0}"`:""}><span class="cmp-n">${i+1}</span><span class="cmp-p">${b?setTxt(b):"–"}</span><span class="cmp-c">${a && ed ? `<span class="he-in"><input inputmode="decimal" data-he="${ed.ei}:${ed.si[i]}:kg" value="${a.kg!=null?fmtNum(a.kg):""}" aria-label="Gewicht Satz ${i+1}"><i>×</i><input inputmode="numeric" data-he="${ed.ei}:${ed.si[i]}:reps" value="${a.reps??""}" aria-label="Wiederholungen Satz ${i+1}"></span>` : a?setTxt(a):"–"}</span><span class="cmp-d ${dl.cls}">${prev?dl.txt:""}</span></div>`;
+    rows += `<div class="cmp-r"${ed && a && b ? ` data-pv="${num(b.kg)||0}|${num(b.reps)||0}"`:""}><span class="cmp-n">${i+1}</span>${prev?`<span class="cmp-p">${b?setTxt(b):"–"}</span><span class="cmp-a">→</span>`:""}<span class="cmp-c">${a && ed ? `<span class="he-in"><input inputmode="decimal" data-he="${ed.ei}:${ed.si[i]}:kg" value="${a.kg!=null?fmtNum(a.kg):""}" aria-label="Gewicht Satz ${i+1}"><i>×</i><input inputmode="numeric" data-he="${ed.ei}:${ed.si[i]}:reps" value="${a.reps??""}" aria-label="Wiederholungen Satz ${i+1}"></span>` : a?setTxt(a):"–"}</span><span class="cmp-d ${dl.cls}">${prev?dl.txt:""}</span></div>`;
   }
-  return `<div class="cmp">
-    <div class="cmp-r cmp-h"><span class="cmp-n">#</span><span class="cmp-p">${prev?"Davor · "+pd:""}</span><span class="cmp-c">Heute</span><span class="cmp-d">${prev?"Δ":""}</span></div>
-    ${rows}</div>`;
+  return `<div class="cmp${prev?"":" solo"}">${rows}${prev?`<div class="cmp-f">Links: ${pd}</div>`:""}</div>`;
 }
 function workoutCompare(h){
   const p = S.history.find(x=>x.workoutId===h.workoutId && x.start<h.start); if(!p) return "";
@@ -2698,8 +2709,8 @@ function _renderWorkout(){
         const cur=(le&&prog(le))?le.id:(w.exercises.find(prog)||{}).id; return w.exercises.map(e=>{
         const x = a.ex[e.id]; const d = x.sets.filter(s=>s.done).length; const fin = d===x.sets.length;
         return `<button class="ex-row ${fin?"done":""} ${e.id===cur?"cur":""}" data-act="openEx" data-ex="${e.id}" data-drag="${w.id}" data-id="${e.id}">${thumb(e)}
-          <div style="min-width:0">${altSwitch(e.slot||e.id, e.id, true)}<div class="ex-name">${e.name}</div><div class="ex-meta"><span>${x.sets.length} × ${repTxt(e)}</span><span>${e.equip}</span></div>${fin?"":recChip(e.id)}${!fin&&isBlocked(e.id)?`<span class="rchip down" style="margin-left:4px">Belegt</span>`:""}</div>
-          <span class="status">${fin? `<span class="ok-ic">${IC.check}</span>` : `<span class="setdots" aria-label="${d} von ${x.sets.length} Sätzen erledigt">${x.sets.map(s=>`<i class="${s.done?"on":""}"></i>`).join("")}</span><span class="setcnt">${d}/${x.sets.length}</span>`}</span></button>`;
+          <div style="min-width:0">${altSwitch(e.slot||e.id, e.id, true)}<div class="ex-name">${e.name}</div><div class="ex-meta"><span>${x.sets.length} × ${repTxt(e)}</span><span>${e.equip}</span></div><div class="ex-segs" role="img" aria-label="${d} von ${x.sets.length} Sätzen erledigt">${x.sets.map(s=>`<i class="${s.done?"on":""}"></i>`).join("")}</div>${fin?"":recChip(e.id)}${!fin&&isBlocked(e.id)?`<span class="rchip down" style="margin-left:4px">Belegt</span>`:""}</div>
+          <span class="status ex-chev" aria-hidden="true">›</span></button>`;
       }).join(""); })()}
       </div>
 
@@ -3598,8 +3609,8 @@ function renderCalendar(){
   // Serie: aufeinanderfolgende Wochen mit Training (aktuelle Woche zählt, wenn schon trainiert)
   for(let w=0; w<52; w++){ const a=new Date(mon); a.setDate(a.getDate()-w*7); const b=new Date(a); b.setDate(b.getDate()+7);
     const n=S.history.filter(h=>h.start>=a.setHours(0,0,0,0) && h.start<b.setHours(0,0,0,0)).length; if(n) streak++; else if(w>0) break; }
-  return `<div class="pcard cal"><div class="pc-h"><h3>Trainingskalender</h3></div>
-    <div class="cal-st"><div><b>${count}</b><span>Trainings in 6 Mon.</span></div><div><b>${fmtNum(Math.round(count/W0*10)/10)}</b><span>pro Woche</span></div><div><b>${streak}</b><span>Wochen in Folge</span></div></div>
+  return `<div class="pcard cal"><div class="pc-h"><h3>Trainingskalender</h3><span class="cal-sub">letzte 6 Monate</span></div>
+    <div class="cal-st"><div><b>${count}</b><span>Trainings</span></div><div><b>${fmtNum(Math.round(count/W0*10)/10)}</b><span>pro Woche</span></div><div><b>${streak}</b><span>in Folge</span></div></div>
     <div class="cal-g"><div class="cal-m">${months}</div><div class="cal-d"><span>Mo</span><span></span><span>Mi</span><span></span><span>Fr</span><span></span><span>So</span></div><div class="cal-c">${cols}</div></div>
     <div class="vlegend" style="margin-top:10px">${PLAN.workouts.slice(0,2).map((w,i)=>`<span><i class="cdl w${i}"></i>${esc(w.name)}</span>`).join("")}</div></div>`;
 }

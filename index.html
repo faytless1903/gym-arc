@@ -874,7 +874,7 @@ body.rd-on .resume{opacity:0;transform:translateX(-50%) scale(.96);pointer-event
 .vlegend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .vlegend span{display:flex;align-items:center;gap:6px}
 .vlegend i{display:inline-block;width:14px;height:8px;border-radius:2px}
-.vlegend i.lz{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-fill)}
+.vlegend i.lz{background:color-mix(in srgb,var(--accent-fill) 18%,transparent)}
 .vlegend i.lp{width:2px;height:12px;background:var(--ink)}
 .vlegend i.ld{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 .vlegend i.la{height:2px;background:var(--accent-fill)}
@@ -895,11 +895,11 @@ html,body{overflow-x:clip}
 .vr-h{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
 .vr-h b{font-variant-numeric:tabular-nums}
 .vst{font-style:normal;font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
-.vst.lo{color:var(--warm)}
+.vst.lo{color:var(--muted)}
 .vbar{position:relative;height:10px;border-radius:4px;background:var(--tile);margin-top:5px;overflow:visible}
-.vb-zone{position:absolute;top:0;bottom:0;background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-fill) 35%,transparent)}
+.vb-zone{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent-fill) 18%,transparent)}
 .vbar i{position:absolute;left:0;top:2px;bottom:2px;border-radius:0 4px 4px 0;background:var(--accent-fill)}
-.vbar i.lo{background:var(--warm)}
+.vbar i.lo{background:color-mix(in srgb,var(--ink) 35%,transparent)}
 .vbar i.hi{background:var(--ink)}
 .vbar i.run{background:var(--accent-fill)}
 .vb-plan{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px;transform:translateX(-1px)}
@@ -1489,6 +1489,12 @@ body.kp-open .dock{display:none!important}
 
 .nu-mac span{white-space:nowrap}.nu-mac span .md{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .fd-meal em.fd-none{font-size:15px;font-weight:600;color:var(--accent);font-stretch:100%;line-height:1.7}
+
+/* Info-Fenster als Karten */
+.inf-lead{color:var(--muted);margin:2px 0 12px}
+.inf-c{background:var(--tile);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.inf-h{display:flex;align-items:baseline;gap:8px}.inf-h b{flex:1;font-size:16px;color:var(--ink)}.inf-h em{font-style:normal;font-size:20px;font-weight:700;color:var(--accent)}
+.inf-t{font-size:14px;color:var(--muted);line-height:1.45;margin-top:4px}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -2072,6 +2078,12 @@ function lastFor(exId){
   return null;
 }
 function lastWorkoutDate(wid){ const h = S.history.find(x=>x.workoutId===wid); return h? new Date(h.start):null; }
+// Info-Fenster: Absätze mit fettem Stichwort als Karten (Titel, ggf. Prozent, Text)
+function infoify(){ const mb=$("modalbox"); if(!mb) return;
+  mb.querySelectorAll(":scope > p").forEach(p=>{ const b=p.firstElementChild; if(!b || b.tagName!=="B" || p.firstChild!==b) return;
+    let t=b.textContent.replace(/:\s*$/,"").trim(), pc=""; const m=t.match(/^(.*) \((\d+ %)\)$/); if(m){ t=m[1]; pc=m[2]; }
+    b.remove(); const body=p.innerHTML.replace(/^\s*:?\s*/,""); const d=document.createElement("div"); d.className="inf-c";
+    d.innerHTML=`<div class="inf-h"><b>${t}</b>${pc?`<em>${pc}</em>`:""}</div><div class="inf-t">${body}</div>`; p.replaceWith(d); }); }
 function sDate(d){ const x=new Date(d), o={day:"numeric",month:"short"}; if(x.getFullYear()!==new Date().getFullYear()) o.year="numeric"; return x.toLocaleDateString("de-DE",o); }
 // Balken nach Gramm (passt zu den angezeigten g-Werten)
 function mBar(p,c,f){ p=Math.max(0,+p||0); c=Math.max(0,+c||0); f=Math.max(0,+f||0); const t=p+c+f; if(!t) return ""; return `<div class="mbar"><i class="p" style="flex:${p/t}"></i><i class="c" style="flex:${c/t}"></i><i class="f" style="flex:${f/t}"></i></div>`; }
@@ -3299,9 +3311,10 @@ function scoreBars(s){
 }
 function scoreInfo(){
   modal(`<h3>So wird bewertet</h3>
+  <p class="inf-lead">Der Score setzt sich aus drei Teilen zusammen:</p>
   <p><b style="color:var(--ink)">Volumen (40 %)</b>: Anteil der geplanten Arbeitssätze, die du erledigt hast. Das Trainingsvolumen ist der stärkste Treiber für Muskelaufbau (Schoenfeld et al. 2017, Dosis-Wirkungs-Metaanalyse).</p>
   <p><b style="color:var(--ink)">Wiederholungsqualität (30 %)</b>: Da du ${toFail()?"bis zum Muskelversagen":"nah am Muskelversagen"} trainierst, zählen Sätze bis 2 Wdh unter Ziel voll (Abfall über die Sätze ist normal), 3–4 darunter zu 70 %. Deutlich darunter oder weit darüber zählt weniger, weil Gewicht und Wdh-Bereich dann nicht zusammenpassen.</p>
-  <p><b style="color:var(--ink)">Progression (30 %)</b>: geschätztes Maximum (Epley) bzw. Gesamt-Wdh je Übung im Vergleich zum letzten Mal. Progressive Überlastung ist Grundprinzip für weiteren Fortschritt (ACSM 2009).</p>`);
+  <p><b style="color:var(--ink)">Progression (30 %)</b>: geschätztes Maximum (Epley) bzw. Gesamt-Wdh je Übung im Vergleich zum letzten Mal. Progressive Überlastung ist Grundprinzip für weiteren Fortschritt (ACSM 2009).</p>`); infoify();
 }
 
 /* ================= Fortschritt: Muskelvolumen & Körpergewicht ================= */
@@ -4215,7 +4228,7 @@ function nuInfo(){
   <p style="color:var(--ink)"><b>Aufbau:</b> Überschuss von 5 % (leicht), 10 % (moderat) oder 15 % (stark) über dem Bedarf. Für Trainierte gilt grob ~0,25–0,5 % Körpergewicht pro Woche als sinnvoll; ein größerer Überschuss bringt vor allem mehr Fett. Anfänger können eher stärker aufbauen. Die angezeigte kg/Woche ist eine Obergrenze (1 kg Fett ≈ 7.700 kcal, Muskelgewebe braucht weniger).</p>
   <p style="color:var(--ink)"><b>Eiweiß:</b> 1,6 g/kg (Erhalt/Aufbau) bzw. 1,8 g/kg in der Diät. Eine Meta-Analyse mit 49 Studien fand ab ~1,6 g/kg keinen weiteren Zuwachs an Muskelmasse (Morton et al. 2018); im Defizit gibt ein kleiner Puffer darüber zusätzliche Sicherheit für die Muskeln.</p>
   <p style="color:var(--ink)"><b>Fett:</b> mind. 0,8 g/kg bzw. 22 % der Kalorien, Rest Kohlenhydrate.</p>
-  <p>Formeln liefern Startwerte. Entscheidend ist der Verlauf deines Gewichts: Ändert es sich 2–3 Wochen lang nicht wie geplant, ±100–200 kcal anpassen.</p>`);
+  <p>Formeln liefern Startwerte. Entscheidend ist der Verlauf deines Gewichts: Ändert es sich 2–3 Wochen lang nicht wie geplant, ±100–200 kcal anpassen.</p>`); infoify();
 }
 async function nuPhotoAnalyze(file){
   if(!file) return;

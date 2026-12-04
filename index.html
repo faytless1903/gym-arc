@@ -684,6 +684,14 @@ body.kb-open .modal-box .fa-c{padding-right:62px}
 .pv-r{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--tile) 60%,transparent);margin-bottom:6px}
 .pv-r span{width:56px;font-size:13px;font-weight:600;color:var(--faint)}.pv-r b{font-size:18px;font-weight:700;color:var(--muted)}
 .pv-r small{font-size:.58em;font-weight:600;margin-left:.15em}.pv-r i{font-style:normal;font-weight:400;color:var(--faint);margin:0 2px}
+/* Fortschritt: ruhige Kartenüberschriften */
+.prog .pc-h h3{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);font-stretch:100%}
+.prog .pc-h{margin-bottom:12px}
+.prog .bfc.good,.prog .bfc.warn{background:var(--tile)}
+/* Übungsleiste im Training: Fortschrittsstrich statt Kästchen */
+.strip .setdots{gap:3px;width:56px}
+.strip .setdots i{flex:1;width:auto;height:4px;border-radius:2px;background:var(--line);box-shadow:none;background-image:none}
+.strip .setdots i.on{background:var(--accent-fill);background-image:none}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -3298,8 +3306,8 @@ function renderBody(){
       rate = (dkg>0?"+":"")+fmtNum(Math.round(dkg*10)/10)+" kg"; rateNote=(pct>0?"+":"")+fmtNum(Math.round(pct*10)/10)+" % pro Woche"; }
     const first=list[0];
     stats = `<div class="bstats">
-      ${last.d===todayKey()?"":`<div><b>${fmtNum(last.kg)}</b><span>Zuletzt (kg)</span></div>`}
-      <div><b>${fmtNum(Math.round(a*10)/10)}</b><span>Ø 7 Tage</span></div>
+      ${last.d===todayKey()?"":`<div><b>${fmtNum(last.kg)}<small class="uu">kg</small></b><span>Zuletzt</span></div>`}
+      <div><b>${fmtNum(Math.round(a*10)/10)}<small class="uu">kg</small></b><span>Ø 7 Tage</span></div>
       <div><b class="${rateCls}">${rate}</b><span>${rateNote}</span></div></div>
       ${bodyForecast()}
       <div class="bfoot">Seit ${new Date(first.d).toLocaleDateString("de-DE")}: ${(last.kg-first.kg>0?"+":"")+fmtNum(Math.round((last.kg-first.kg)*10)/10)} kg. Tagesgewicht schwankt um 1–2 kg – der 7-Tage-Schnitt zeigt den echten Trend.</div>`;
@@ -3482,7 +3490,7 @@ function renderComp(){
 function renderProgress(){
   const t=UI.progTab||"body";
   const tabs=`<div class="rng nu-tabs">${[["body","Körper"],["train","Training"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-act="progTab" data-t="${k}">${l}</button>`).join("")}</div>`;
-  return `<div class="home"><div class="h-title">Fortschritt</div>${tabs}${t==="body" ? renderBody()+renderComp()+((window.gymArcPhotos&&window.gymArcPhotos.html())||"") : renderCalendar()+renderExerciseCharts()+renderVolume()}</div>`;
+  return `<div class="home prog"><div class="h-title">Fortschritt</div>${tabs}${t==="body" ? renderBody()+renderComp()+((window.gymArcPhotos&&window.gymArcPhotos.html())||"") : renderCalendar()+renderExerciseCharts()+renderVolume()}</div>`;
 }
 
 /* ================= Plan-Editor ================= */

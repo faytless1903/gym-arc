@@ -33,7 +33,7 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
 :root{
   --bg:#EEF0F3; --surface:#FFFFFF; --tile:#F2F3F6; --line:#E2E5EA;
   --ink:#15171C; --muted:#6A707D; --faint:#A3A8B3;
-  --accent:#1E7BFF; --accent-fill:#1E7BFF; --fig:var(--accent-fill); --cal:var(--accent-fill); --cal-ink:#fff; --accent-soft:#E3EEFF; --warn:#E5484D; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
+  --accent:#1E7BFF; --accent-fill:#1E7BFF; --fig:var(--accent-fill); --cal:var(--accent-fill); --cal-ink:#fff; --accent-soft:#E3EEFF; --warn:#D63A40; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
   --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(20,22,28,.38); --seg-on:#FFFFFF;
   --r-lg:22px; --r-md:14px; --r-sm:10px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:max(env(safe-area-inset-bottom,0px), 16px);
@@ -43,14 +43,14 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
   :root:not([data-theme=light]){
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#1E7BFF; --accent-fill:#1E7BFF; --cal:color-mix(in srgb,var(--accent-fill) 60%,#fff); --cal-ink:#0B0D12; --fig:color-mix(in srgb,var(--accent-fill) 60%,#fff); --accent-soft:#142B4F; --warn:#FF6369; --good:#2FD08A; --good-soft:#0F3A28; --bad:#FF5A52; --bad-soft:#421918; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#1E7BFF; --accent-fill:#1E7BFF; --cal:color-mix(in srgb,var(--accent-fill) 60%,#fff); --cal-ink:#0B0D12; --fig:color-mix(in srgb,var(--accent-fill) 60%,#fff); --accent-soft:#142B4F; --warn:#FF5A52; --good:#2FD08A; --good-soft:#0F3A28; --bad:#FF5A52; --bad-soft:#421918; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6); --seg-on:#3A3B41;
   }
 }
 :root[data-theme=dark]{
     --bg:#000000; --surface:#17181C; --tile:#222429; --line:#2A2C32;
     --ink:#F3F4F6; --muted:#9097A3; --faint:#5C626D;
-    --accent:#1E7BFF; --accent-fill:#1E7BFF; --cal:color-mix(in srgb,var(--accent-fill) 60%,#fff); --cal-ink:#0B0D12; --fig:color-mix(in srgb,var(--accent-fill) 60%,#fff); --accent-soft:#142B4F; --warn:#FF6369; --good:#2FD08A; --good-soft:#0F3A28; --bad:#FF5A52; --bad-soft:#421918; --warm:#FFB23E; --warm-soft:#2E2414;
+    --accent:#1E7BFF; --accent-fill:#1E7BFF; --cal:color-mix(in srgb,var(--accent-fill) 60%,#fff); --cal-ink:#0B0D12; --fig:color-mix(in srgb,var(--accent-fill) 60%,#fff); --accent-soft:#142B4F; --warn:#FF5A52; --good:#2FD08A; --good-soft:#0F3A28; --bad:#FF5A52; --bad-soft:#421918; --warm:#FFB23E; --warm-soft:#2E2414;
     --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(0,0,0,.6); --seg-on:#3A3B41;
 }
 :root[data-theme=dark]{color-scheme:dark} :root[data-theme=light]{color-scheme:light}

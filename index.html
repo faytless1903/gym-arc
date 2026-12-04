@@ -970,8 +970,6 @@ html,body{overflow-x:clip}
 .hchip.up{background:var(--good-soft);color:var(--good)}
 .hchip.same{background:var(--tile);color:var(--muted)}
 .hchip.down{background:var(--bad-soft);color:var(--bad)}
-.hchip.up,.hchip.same,.hchip.down{background:var(--tile);color:var(--muted)}
-.hchip .ar{font-style:normal;font-weight:800;margin-right:1px}.hchip.up .ar{color:var(--good)}.hchip.down .ar{color:var(--bad)}
 .ex-meta .ex-plan.mute{color:var(--muted)}
 .hd-card{background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:10px}
 .hd-top{display:flex;align-items:center;gap:12px}
@@ -2367,7 +2365,7 @@ function histTrendChips(h){
   let up=0,down=0,same=0;
   h.exercises.forEach(e=>{ const sets=e.sets.filter(s=>!s.warm&&s.reps!=null); if(!sets.length) return; const t=exTrend(e.exId,sets,h.start); if(!t) return; t.dir==="up"?up++:t.dir==="down"?down++:same++; });
   if(!up&&!down&&!same) return "";
-  return `${up?`<span class="hchip up"><i class="ar">↑</i> ${up} besser</span>`:""}${same?`<span class="hchip same"><i class="ar">→</i> ${same} gleich</span>`:""}${down?`<span class="hchip down"><i class="ar">↓</i> ${down} schwächer</span>`:""}`;
+  return `${up?`<span class="hchip up">↑ ${up} besser</span>`:""}${same?`<span class="hchip same">→ ${same} gleich</span>`:""}${down?`<span class="hchip down">↓ ${down} schwächer</span>`:""}`;
 }
 function setTxt(s){ return s ? `${s.kg?fmtNum(s.kg)+" × ":""}${s.reps??"–"}` : "–"; }
 function setDelta(a,b){

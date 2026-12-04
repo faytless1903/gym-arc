@@ -737,6 +737,29 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{opacity:0;transitio
 body.sp-in #home{animation:spApp .45s .98s cubic-bezier(.2,.8,.2,1) both}
 @keyframes spApp{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){#splash,#splash *{animation-duration:.01s!important;animation-delay:0s!important}body.sp-in #home{animation:none}}
+/* Zusammenfassung nach dem Training (Vollbild) */
+#finB{position:fixed;inset:0;z-index:38;overflow-y:auto;overscroll-behavior:contain;text-align:center;padding:calc(var(--safe-t) + 40px) 22px calc(var(--safe-b) + 28px);
+  background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--accent-fill) 28%,transparent),transparent 70%),var(--bg);animation:fbIn .35s ease both}
+#finB.out{animation:fbOut .25s ease both}
+#finB .fb-k{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);animation:fbUp .45s .2s both}
+#finB h3{font-size:30px;font-weight:800;margin:6px 0 4px;animation:fbUp .45s .28s both}
+#finB .fb-s{color:var(--muted);font-size:14px;animation:fbUp .45s .34s both}
+#finB .sring{margin:22px auto 18px;animation:fbPop .6s .35s cubic-bezier(.2,.9,.3,1) both}
+#finB .sring circle:last-of-type{animation:fbRing 1.2s .55s cubic-bezier(.2,.8,.2,1) both}
+#finB .fin-st > div{animation:fbUp .45s both;animation-delay:calc(.8s + var(--i,0)*80ms)}
+#finB .fb-pr{text-align:left;animation:fbUp .45s .95s both}
+#finB .fb-bars{margin-top:8px}
+#finB .sbar{text-align:left;animation:fbUp .45s both;animation-delay:calc(1.05s + var(--i,0)*80ms)}
+#finB .sbar-t i{transform-origin:left;animation:fbBar .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1.15s + var(--i,0)*80ms)}
+#finB .fb-done{margin-top:16px;animation:fbUp .45s 1.35s both}
+#finB .fb-info{display:block;margin:10px auto 0;animation:fbUp .45s 1.4s both}
+@keyframes fbIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes fbOut{to{opacity:0;transform:scale(.98)}}
+@keyframes fbUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fbPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes fbRing{from{stroke-dashoffset:var(--C0)}}
+@keyframes fbBar{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){#finB,#finB *{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.set-r.pop,.set-r.pop .chk,.set-r.pop .chk path,.skel::after{animation:none!important;stroke-dashoffset:0}}
 .set-actions{display:flex;gap:8px;margin:6px 0 4px}
 .set-actions button{flex:1;background:none;border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px;color:var(--ink);font-weight:600;font-size:14px}
@@ -6190,16 +6213,31 @@ function finish(){
   if(!h.exercises.some(e=>e.sets.length)){ toast("Keine Sätze abgehakt – nichts gespeichert"); }
   else { S.history.unshift(h); pushHistory(h); }
   S.active=null; persist(); closeModal(); closeEx(); closeTimer(); closeWorkout();
-  if(h.exercises.some(e=>e.sets.length) && sc){
-    modal(`<h3>${scoreLabel(sc.score)}</h3><p>${esc(w.name)} gespeichert. So effektiv war dein Training:</p>
-      ${(()=>{ const L=sessionPRs(h); return L.length?`<div class="fv-l" style="margin-top:6px"><span class="tr-ic">${svgIc("trophy")}</span>${L.length===1?"Neuer Bestwert":L.length+" neue Bestwerte"}</div><div class="pr-list">${L.map(p=>`<div><b>${esc(p.name)}</b> · ${esc(p.text)}</div>`).join("")}</div>`:""; })()}
-      ${(()=>{ const ws=h.exercises.flatMap(e=>e.sets.filter(s=>!s.warm)); const vol=Math.round(ws.reduce((t,s)=>t+(s.kg||0)*(s.reps||0),0)); const min=Math.round((h.end-h.start)/60000);
-        return `<div class="fin-st"><div><b data-count="${min}">${min}</b><span>Minuten</span></div><div><b data-count="${ws.length}">${ws.length}</b><span>Sätze</span></div><div><b data-count="${vol}">${vol.toLocaleString("de-DE")}</b><span>kg bewegt</span></div></div>`; })()}
-      ${scoreRing(sc.score)}${scoreBars(sc)}
-      <button class="m-btn pri" data-act="closeModal">Fertig</button><button class="link sm" style="display:block;margin:10px auto 0" data-act="scoreInfo">Wie wird bewertet?</button>`);
-    setTimeout(()=>countUp($("modalbox")), 120);
-  }
+  if(h.exercises.some(e=>e.sets.length) && sc) setTimeout(()=>finShow(h, sc, w), 260);   // erst Fenster schließen lassen, dann Zusammenfassung
 }
+/* Zusammenfassung als eigener Vollbild-Screen: Ring federt herein und füllt sich, danach Zahlen, Bestwerte und Balken nacheinander */
+function finShow(h, sc, w){
+  const old=$("finB"); if(old) old.remove();
+  const ov=document.createElement("div"); ov.id="finB";
+  ov.innerHTML=`<div class="fb-k">Training abgeschlossen</div><h3>${scoreLabel(sc.score)}</h3><div class="fb-s">${esc(w.name)} · gespeichert</div>
+    ${scoreRing(sc.score, 190)}
+    ${(()=>{ const ws=h.exercises.flatMap(e=>e.sets.filter(s=>!s.warm)); const vol=Math.round(ws.reduce((t,s)=>t+(s.kg||0)*(s.reps||0),0)); const min=Math.round((h.end-h.start)/60000);
+        return `<div class="fin-st"><div><b data-count="${min}">${min}</b><span>Minuten</span></div><div><b data-count="${ws.length}">${ws.length}</b><span>Sätze</span></div><div><b data-count="${vol}">${vol.toLocaleString("de-DE")}</b><span>kg bewegt</span></div></div>`; })()}
+    <div class="fb-pr">${(()=>{ const L=sessionPRs(h); return L.length?`<div class="fv-l" style="margin-top:6px"><span class="tr-ic">${svgIc("trophy")}</span>${L.length===1?"Neuer Bestwert":L.length+" neue Bestwerte"}</div><div class="pr-list">${L.map(p=>`<div><b>${esc(p.name)}</b> · ${esc(p.text)}</div>`).join("")}</div>`:""; })()}</div>
+    <div class="fb-bars">${scoreBars(sc)}</div>
+    <button class="m-btn pri fb-done" data-act="finDone">Fertig</button><button class="link sm fb-info" data-act="scoreInfo">Wie wird bewertet?</button>`;
+  ov.querySelectorAll(".fin-st > div").forEach((d,i)=>d.style.setProperty("--i",i));
+  ov.querySelectorAll(".sbar").forEach((d,i)=>d.style.setProperty("--i",i));
+  ov.querySelectorAll(".sring circle:last-of-type").forEach(c=>c.style.setProperty("--C0", c.getAttribute("stroke-dasharray")));
+  document.body.appendChild(ov); haptic();
+  const reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; if(reduce) return;
+  const cnt=(el,delay,dur)=>{ const to=+el.dataset.count; if(!isFinite(to)) return; el.textContent="0"; const t0=performance.now()+delay;
+    const step=now=>{ if(!el.isConnected) return; const p=Math.max(0,Math.min(1,(now-t0)/dur)), e=1-Math.pow(1-p,3); el.textContent=Math.round(to*e).toLocaleString("de-DE"); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  ov.querySelectorAll(".sring [data-count]").forEach(el=>cnt(el,550,1200));
+  ov.querySelectorAll(".fin-st [data-count]").forEach((el,i)=>cnt(el,800+i*80,900));
+  ov.querySelectorAll(".sbar [data-count]").forEach((el,i)=>cnt(el,1150+i*80,900));
+}
+function finHide(){ const ov=$("finB"); if(!ov) return; ov.classList.add("out"); setTimeout(()=>ov.remove(), 260); }
 function countUp(root){
   const reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   (root||document).querySelectorAll("[data-count]").forEach(el=>{ const to=+el.dataset.count; if(!isFinite(to) || reduce) return; const t0=performance.now(), D=to>999?1300:1000;
@@ -6478,6 +6516,7 @@ document.addEventListener("click", ev=>{
     case "foodDay": { const cur=new Date((UI.foodDay||todayKey())+"T12:00:00"); cur.setDate(cur.getDate()+(+b.dataset.d)); const k=todayKey(cur); if(k<=todayKey()){ UI.foodDay=k; renderHome(); } break; }
     case "foodAdd": { foodMeal=b.dataset.m; foodAddMenu(); break; }
     case "resumeHero": resumeWorkout(); break;
+    case "finDone": finHide(); break;
     case "faView": foodAddMenu(b.dataset.v||null); break;
     case "faClaude": { const q=(($("fqIn")||{}).value||"").trim(); if(q) foodTextSearch(q); break; }
     case "photoCancel": photoRun++; closeModal(); break;

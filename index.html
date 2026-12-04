@@ -17,7 +17,10 @@ function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); 
   return {top:mix(.24,[14,14,17]), bot:mix(.10,[10,10,12]), fg:mix(.75,[255,255,255])}; }
 /* Sofort beim ersten Bild: schwarzer Grund + leere Logo-Kachel (wie der iOS-Startbildschirm), bis die Startanimation läuft */
 (function(){ try{ const c=iconCols(); const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><defs><linearGradient id='g' x1='.33' y1='0' x2='.67' y2='1'><stop offset='0' stop-color='${c.top}'/><stop offset='1' stop-color='${c.bot}'/></linearGradient></defs><rect width='96' height='96' rx='21.6' fill='url(%23g)'/></svg>`;
-  const r=document.documentElement; r.style.background=`#000 url("data:image/svg+xml,${svg.replace(/#/g,"%23").replace(/%23g\)/,"%23g)")}") center/96px 96px no-repeat fixed`; r.classList.add("sp-boot"); document.write("<style>html.sp-boot body{background:transparent!important}</style>"); }catch(_){} })();
+  const r=document.documentElement;
+  // iOS-Startbild ist auf den ganzen Bildschirm zentriert, die App beginnt aber unter der Statusleiste → Kachel um die halbe Statusleiste nach oben, damit nichts springt
+  const off=(navigator.standalone && screen.height>innerHeight) ? Math.round((screen.height-innerHeight)/2) : 0; r.style.setProperty("--spoff", off+"px");
+  r.style.background=`#000 url("data:image/svg+xml,${svg.replace(/#/g,"%23").replace(/%23g\)/,"%23g)")}") center calc(50% - ${off}px)/96px 96px no-repeat fixed`; r.classList.add("sp-boot"); document.write("<style>html.sp-boot body{background:transparent!important}</style>"); }catch(_){} })();
 function applyTheme(){
   const t=themeGet(), r=document.documentElement;
   const dark = t.mode==="dark" || (t.mode==="auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -724,7 +727,7 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{opacity:0;transitio
 .ctx-mn button+button{border-top:.5px solid var(--line)}.ctx-mn button.red{color:var(--bad)}
 @media (prefers-reduced-motion: reduce){.ctx-ov,.ctx-clone,.ctx-mn{transition:none}}
 /* Startanimation: Hantel baut sich auf (nur transform/opacity → läuft flüssig auf der GPU, auch wenn die App parallel lädt) */
-#splash{position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;align-items:center;justify-content:center;pointer-events:none;will-change:opacity;animation:spOut .3s .8s ease-out both}
+#splash{position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;padding-bottom:calc(2 * var(--spoff,0px));box-sizing:border-box;align-items:center;justify-content:center;pointer-events:none;will-change:opacity;animation:spOut .3s .8s ease-out both}
 #splash .sp-t{width:96px;height:96px;border-radius:21.6px;position:relative;will-change:transform,opacity;animation:spT .24s .76s cubic-bezier(.4,0,1,1) both}
 #splash i{position:absolute;display:block;will-change:transform}
 #splash .sp-l,#splash .sp-r{top:31.1px;width:10.9px;height:33.6px;border-radius:5.45px;animation:spBar .42s .06s cubic-bezier(.3,1.45,.5,1) both}

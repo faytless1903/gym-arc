@@ -1507,14 +1507,15 @@ body.kp-open .dock{display:none!important}
 body.plock{position:fixed;left:0;right:0;width:100%}
 /* ===== Fenster & Hintergrund-Zoom wie iOS: eine Kurve, eine Dauer, GPU-Ebenen vorbereitet ===== */
 :root{--ios-ease:cubic-bezier(.32,.72,0,1);--ios-dur:.46s}
-#home{transition:transform var(--ios-dur) var(--ios-ease),border-radius var(--ios-dur) var(--ios-ease),background-color var(--ios-dur) var(--ios-ease);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+#home{transition:transform var(--ios-dur) var(--ios-ease),border-radius var(--ios-dur) var(--ios-ease),background-color var(--ios-dur) var(--ios-ease)}
+body.pushed #home{will-change:transform}
 html,body{transition:background-color var(--ios-dur) var(--ios-ease)}
 body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity .3s var(--ios-ease)}
 .modal{transition:background var(--ios-dur) var(--ios-ease),visibility 0s linear var(--ios-dur)}
 .modal.open{transition:background var(--ios-dur) var(--ios-ease)}
 .modal .modal-box{transform:translate3d(0,calc(100% + 40px),0);opacity:1;transition:transform var(--ios-dur) var(--ios-ease);will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .modal.open .modal-box{transform:translate3d(0,0,0)}
-.sheet{transition:transform var(--ios-dur) var(--ios-ease);will-change:transform}
+.sheet{transition:transform var(--ios-dur) var(--ios-ease)}
 @media (prefers-reduced-motion: reduce){#home,.modal,.modal.open,.modal .modal-box,.sheet{transition:none}}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}

@@ -16,6 +16,8 @@ function applyTheme(){
   const dark = t.mode==="dark" || (t.mode==="auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   if(t.mode==="auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", t.mode);
   const a=THEME_ACC[t.acc]||THEME_ACC.blau; r.style.setProperty("--accent", dark?a[3]:a[1]); r.style.setProperty("--accent-fill", dark?(a[5]||a[3]):a[1]); r.style.setProperty("--accent-soft", dark?a[4]:a[2]);
+  // Homescreen-Symbol passend zur Akzentfarbe (wird von iOS beim Hinzufügen zum Home-Bildschirm übernommen)
+  { const k=THEME_ACC[t.acc]?t.acc:"blau"; const l=document.querySelector('link[rel="apple-touch-icon"]'); if(l) l.setAttribute("href", k==="blau"?"icon-180.png?v=3":`icon-180-${k}.png?v=1`); }
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{ m.setAttribute("content", dark?"#000000":"#EEF0F3"); if(t.mode!=="auto") m.removeAttribute("media"); });
 }
 try{ document.documentElement.lang="de"; }catch(_){}

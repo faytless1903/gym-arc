@@ -1504,6 +1504,7 @@ body.kp-open .dock{display:none!important}
 .hw-go.rest.over{background:var(--accent-fill)}.hw-go.over em{font-size:17px}
 .hw-go.rd-pulse{animation:rdGlow 1.2s ease-in-out 3}
 
+body.plock{position:fixed;left:0;right:0;width:100%}
 /* ===== Fenster & Hintergrund-Zoom wie iOS: eine Kurve, eine Dauer, GPU-Ebenen vorbereitet ===== */
 :root{--ios-ease:cubic-bezier(.32,.72,0,1);--ios-dur:.46s}
 #home{transition:transform var(--ios-dur) var(--ios-ease),border-radius var(--ios-dur) var(--ios-ease),background-color var(--ios-dur) var(--ios-ease);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
@@ -7154,14 +7155,16 @@ initCloud();
 })();
 
 /* Seite tritt zurück, solange ein Fenster oder Blatt offen ist */
-(function(){ let y0=null, v0="", tm=null; const de=document.documentElement; const vk=()=>[UI.tab,UI.nuTab,UI.progTab,UI.foodDay].join("|");
-  const upd=()=>{ const on=!!document.querySelector(".modal.open, .sheet.open"), was=document.body.classList.contains("pushed");
-    if(on && !was){ clearTimeout(tm); const st=document.body.classList.contains("noscroll")?0:window.scrollY; y0=st; v0=vk();
-      // Seitenhöhe festhalten: das Verkleinern darf die Scrollhöhe nicht schrumpfen lassen (iOS springt sonst nach oben/unten)
-      de.style.minHeight=de.scrollHeight+"px"; de.style.setProperty("--py", (st+window.innerHeight/2)+"px"); }
-    document.body.classList.toggle("pushed", on);
-    if(!on && was){ clearTimeout(tm); tm=setTimeout(()=>{ if(document.body.classList.contains("pushed")) return; de.style.minHeight="";
-        if(y0!=null && vk()===v0 && !document.body.classList.contains("noscroll") && Math.abs(window.scrollY-y0)>1) window.scrollTo(0,y0); y0=null; }, 520); } };
+(function(){ let y0=null, v0="", tm=null; const B=document.body; const vk=()=>[UI.tab,UI.nuTab,UI.progTab,UI.foodDay].join("|");
+  // Solange die Seite „zurücktritt“, wird sie an ihrer Position eingefroren (iOS-Scroll-Sperre) – so kann nichts verrutschen
+  const unlock=restore=>{ if(!B.classList.contains("plock")) return; B.classList.remove("plock"); B.style.top="";
+    if(restore && y0!=null) window.scrollTo(0,y0); y0=null; };
+  const upd=()=>{ const on=!!document.querySelector(".modal.open, .sheet.open"), was=B.classList.contains("pushed");
+    if(on && !was){ clearTimeout(tm); unlock(true); const nos=B.classList.contains("noscroll"), st=nos?0:window.scrollY;
+      if(!nos){ y0=st; v0=vk(); B.style.top=(-st)+"px"; B.classList.add("plock"); }
+      document.documentElement.style.setProperty("--py", (st+window.innerHeight/2)+"px"); }
+    B.classList.toggle("pushed", on);
+    if(!on && was){ clearTimeout(tm); if(vk()!==v0) unlock(false); else tm=setTimeout(()=>{ if(!B.classList.contains("pushed")) unlock(true); }, 480); } };
   const mo=new MutationObserver(upd); const go=()=>document.querySelectorAll(".modal, .sheet").forEach(e=>mo.observe(e,{attributes:true,attributeFilter:["class"]}));
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", go); else go(); })();
 

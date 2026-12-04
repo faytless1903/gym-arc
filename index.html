@@ -9,7 +9,7 @@
 <script>/* Eigenständige Version (GitHub Pages): Supabase statt Artifact-Speicher. Im Artifact passiert hier nichts. */
 (function(){ var h=location.hostname; if(/\.github\.io$/.test(h) || h==="localhost" || h==="127.0.0.1") document.write('<script src="config.js"><\/script><script src="standalone.js"><\/script>'); })();</script>
 <script>
-const THEME_ACC={blau:["Blau","#3346FF","#E6E9FF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
+const THEME_ACC={blau:["Blau","#1E7BFF","#E3EEFF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
 /* Farben des App-Symbols je Akzentfarbe (Startbildschirm + Startanimation) */
 function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); if(k==="blau") return {top:"#16274D",bot:"#0B1428",fg:"#6FA8FF"};
@@ -33,7 +33,7 @@ applyTheme(); try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("
 :root{
   --bg:#EEF0F3; --surface:#FFFFFF; --tile:#F2F3F6; --line:#E2E5EA;
   --ink:#15171C; --muted:#6A707D; --faint:#A3A8B3;
-  --accent:#3346FF; --accent-fill:#3346FF; --fig:var(--accent-fill); --cal:var(--accent-fill); --cal-ink:#fff; --accent-soft:#E6E9FF; --warn:#E5484D; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
+  --accent:#1E7BFF; --accent-fill:#1E7BFF; --fig:var(--accent-fill); --cal:var(--accent-fill); --cal-ink:#fff; --accent-soft:#E3EEFF; --warn:#E5484D; --good:#14853F; --good-soft:#E2F4E8; --bad:#D63A40; --bad-soft:#FCE6E7; --warm:#C77700; --warm-soft:#FFF1DC;
   --done-bg:var(--accent-fill); --done-fg:#FFFFFF; --scrim:rgba(20,22,28,.38); --seg-on:#FFFFFF;
   --r-lg:22px; --r-md:14px; --r-sm:10px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:max(env(safe-area-inset-bottom,0px), 16px);
@@ -1475,6 +1475,17 @@ body.kp-open .dock{display:none!important}
 .ex-segs{display:flex;gap:3px;max-width:150px;margin:8px 0 2px}.ex-segs i{flex:1;height:4px;border-radius:2px;background:var(--tile)}.ex-segs i.on{background:var(--accent-fill)}
 .ex-row .ex-chev{color:var(--faint);font-size:22px;font-weight:400;line-height:1}
 .cal-sub{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* Rezeptansicht: kcal + Makro-Balken */
+.rv-sum{background:var(--tile);border-radius:16px;padding:14px 16px;margin:2px 0 12px}
+.rv-k{display:flex;align-items:baseline;gap:6px}.rv-k b{font-size:30px;font-weight:700;line-height:1.1}.rv-k span{font-size:14px;color:var(--muted)}
+.rv-sum .mbar{max-width:none;height:6px;margin:10px 0 8px}
+.rv-m{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)}.rv-m i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.rv-m b{color:var(--ink);font-weight:600}
+/* Übungsdetails: Muskeln in einer Karte */
+.lib-mg{background:var(--tile);border-radius:14px;margin-top:4px}
+.lib-mg>div{display:flex;align-items:center;gap:10px;padding:12px 14px}.lib-mg>div+div{border-top:.5px solid var(--line)}
+.lib-mg i{width:10px;height:10px;border-radius:3px;flex-shrink:0;box-shadow:inset 0 0 0 1.5px var(--muted)}.lib-mg i.pri{background:var(--accent-fill);box-shadow:none}
+.lib-mg span{flex:1;color:var(--muted);font-size:14px}.lib-mg b{font-size:15px;font-weight:600;text-align:right}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -5296,7 +5307,7 @@ function recView(id){
   const isF=favList().some(f=>f.recipe===r.id || (!f.recipe && !f.p100 && !(f.lab&&f.lab.length) && (f.name||"").toLowerCase()===r.name.toLowerCase()));
   modal(`<div class="rv-h"><h3>${esc(r.name)}</h3><button class="rv-star ${isF?"on":""}" data-act="recFav" data-id="${r.id}" aria-label="${isF?"Aus Favoriten entfernen":"Zu Favoriten hinzufügen"}">${isF?"★":"☆"}</button></div>
     <p style="margin-top:-4px">${r.unit?`1 Portion = ${esc(r.unit)} · `:""}Rezept ergibt ${String(r.servings).replace(".",",")} Portion${r.servings===1?"":"en"}</p>
-    <div class="re-sum">${sumRow("Pro Portion", {kcal:perP(r,"kcal"),p:perP(r,"p"),c:perP(r,"c"),f:perP(r,"f")}, "pp")}</div>
+    ${(()=>{ const P=perP(r,"p"),C=perP(r,"c"),F=perP(r,"f"); return `<div class="rv-sum"><div class="rv-k"><b>${perP(r,"kcal")}</b><span>kcal pro Portion</span></div>${mBar(P,C,F)}<div class="rv-m"><span><i style="background:#4A9AA8"></i>Eiweiß <b>${P} g</b></span><span><i style="background:#C08A3E"></i>KH <b>${C} g</b></span><span><i style="background:#9468B8"></i>Fett <b>${F} g</b></span></div></div>`; })()}
     <div class="fv-l">Zutaten (ganzes Rezept)</div>
     ${legacyV?`<div class="rec-status" style="margin:0 0 8px"><span class="rs-dot spin"></span>Zutaten werden im BLS zugeordnet …</div>`:""}
     ${lines.length?`<div class="ck-ing2" lang="de">${lines.map(l=>{ const m=l.match(/^((?:\d+(?:[.,]\d+)?\s*[½¼¾]?|[½¼¾])\s*(?:kg|g|ml|l|EL|TL|Stk\.?|Dose[n]?|Prise[n]?|Zehe[n]?|Bund|Pck\.?|Becher)?)\s+(.*)$/i); return m?`<div><b>${esc(m[1])}</b><span>${esc(m[2])}</span></div>`:`<div><b></b><span>${esc(l)}</span></div>`; }).join("")}</div>`:`<p class="nu-hint">Keine Zutaten hinterlegt</p>`}
@@ -6171,8 +6182,7 @@ function libOpen(id){
   modal(`<h3 class="lib-title">${esc(exNameOf(id))}</h3>
     <div class="ex-sub" style="margin:6px 0 14px"><span>${esc(x.equip)}</span><span>${esc(x.cat)}</span></div>
     <div class="lib-hero" id="libHero">${figHuman(id, 0, x.prim)}</div>
-    <div class="lib-legend"><i></i>Zielmuskel: ${esc(x.prim)}</div>
-    <div class="lib-m"><div><span>Hauptmuskel</span><b>${esc(x.prim)}</b></div>${x.sec.length?`<div><span>Mitarbeitend</span><b>${x.sec.map(esc).join(", ")}</b></div>`:""}</div>
+    <div class="lib-mg"><div><i class="pri"></i><span>Hauptmuskel</span><b>${esc(x.prim)}</b></div>${x.sec.length?`<div><i></i><span>Mitarbeitend</span><b>${x.sec.map(esc).join(", ")}</b></div>`:""}</div>
     ${libRecCard(id)}
     ${(()=>{ const b=prBest(id); if(!b) return ""; const dt=t=>t?new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
       if(b.kg<=0) return `<div class="fv-l" style="margin-top:14px">Bestwerte</div><div class="lib-pr"><div><span>Meiste Wdh</span><b>${b.reps} Wdh</b><em>${dt(b.repsT)}</em></div></div>`;

@@ -1501,6 +1501,9 @@ body.kp-open .dock{display:none!important}
 .aw-r{min-width:90px;display:flex;justify-content:flex-end}
 .aw-tmr{width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center}.aw-tmr svg{width:21px;height:21px}
 .timer-fab[hidden]{display:none}
+
+.hw-go.rest.over{background:var(--accent-fill)}.hw-go.over em{font-size:17px}
+.hw-go.rd-pulse{animation:rdGlow 1.2s ease-in-out 3}
 /* Einstellungen: gruppierte Karten (iOS) */
 .modal-box.st-modal{background:var(--bg)}
 .st-modal .fv-l{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:22px 4px 7px!important}
@@ -2257,9 +2260,11 @@ function resumeTimer(){
 }
 /* Satzpause auch in der großen Trainingskarte anzeigen */
 function heroRest(){ const g=document.querySelector(".hw-go"); if(!g) return;
+  if(UI.rdHero && S.active && (!S.active.restEnd || restLeft()<=0)){ if(!g.classList.contains("over")){ g.classList.add("rest","over"); g.innerHTML=`<b>Pause vorbei</b><em>Weiter</em>`; g._h=null; } return; }
+  if(UI.rdHero && S.active && S.active.restEnd && restLeft()>0) UI.rdHero=false;
   const left=restLeft(), on=left!=null && left>0; const tot=(S.active&&S.active.restTotal)||S.settings.rest||1;
   const html = on ? `<span class="hw-rest" style="--p:${Math.max(0,Math.min(1,left/tot))}"></span><b>Satzpause</b><em>${fmtTime(Math.ceil(left))}</em>` : `Fortsetzen`;
-  if(g._h!==html){ g.innerHTML=html; g._h=html; g.classList.toggle("rest", on); } }
+  if(g._h!==html){ g.innerHTML=html; g._h=html; g.classList.toggle("rest", on); g.classList.remove("over","rd-pulse"); } }
 function wColor(w){ return "var(--accent-fill)"; }
 function wColorOld(w){ const id=(w&&w.id||"")+"", n=((w&&w.name)||"").toLowerCase();
   if(id==="push"||n.includes("push")) return "var(--accent)";
@@ -3233,6 +3238,10 @@ function restDoneFlash(){
     if(i>=0){ const s=x.sets[i]; rdTarget=id; sub=`<b>${fmtNum(num(s.kg)??0)} kg × ${s.reps??e.reps}</b> · Satz ${i+1} · ${esc(e.name)}`; }
     else { const n=nextOpen(w,id); if(n){ const s=a.ex[n.id].sets[0]; rdTarget=n.id; sub=`<b>${fmtNum(num(s.kg)??0)} kg × ${s.reps??n.reps}</b> · ${esc(n.name)}`; } }
   }
+  // Trainingstab mit großer Karte: kein zweiter Hinweis unten – die Karte zeigt „Pause vorbei · Weiter“
+  const hg = !UI.workoutOpen && UI.tab==="train" ? document.querySelector(".hw-run .hw-go") : null;
+  if(hg){ UI.rdHero=true; hg._h=null; hg.classList.add("rest","over"); hg.innerHTML=`<b>Pause vorbei</b><em>Weiter</em>`; hg.classList.remove("rd-pulse"); void hg.offsetWidth; hg.classList.add("rd-pulse");
+    clearTimeout(rdT); rdT=setTimeout(()=>{ UI.rdHero=false; try{ heroRest(); }catch(_){} }, 30000); return; }
   let el=$("restDone"); if(!el){ el=document.createElement("div"); el.id="restDone"; document.body.appendChild(el); }
   el.innerHTML=`<div class="rd-txt"><div class="rd-t">Pause vorbei</div><div class="rd-s">${sub}</div></div><button class="rd-go" data-act="rdGo">Weiter</button>`;
   rdPlace(el); el.classList.remove("show"); void el.offsetWidth; el.classList.add("show"); rdPlace(el); document.body.classList.add("rd-show");
@@ -6634,7 +6643,7 @@ document.addEventListener("click", ev=>{
     case "nuTab": UI.nuTab=b.dataset.t; window.scrollTo(0,0); renderHome(); break;
     case "foodDay": { const cur=new Date((UI.foodDay||todayKey())+"T12:00:00"); cur.setDate(cur.getDate()+(+b.dataset.d)); const k=todayKey(cur); if(k<=todayKey()){ UI.foodDay=k; renderHome(); } break; }
     case "foodAdd": { foodMeal=b.dataset.m; foodAddMenu(); break; }
-    case "resumeHero": resumeWorkout(); break;
+    case "resumeHero": if(UI.rdHero){ UI.rdHero=false; rdGo(); } else { hideRestDone(); resumeWorkout(); } break;
     case "finDone": finHide(); break;
     case "faView": foodAddMenu(b.dataset.v||null); break;
     case "faClaude": { const q=(($("fqIn")||{}).value||"").trim(); if(q) foodTextSearch(q); break; }

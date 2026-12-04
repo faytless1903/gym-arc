@@ -4261,7 +4261,7 @@ function renderTracking(){
       ${bar("Fett",t.f,T&&T.f,"g","f")}
       ${t.kcal>0?`<button class="fd-more" data-act="nuDetail">Alle Nährwerte ›</button>`:""}
     </div>
-    ${isToday && T ? proteinGapCard(t, T) : ""}
+
     <input type="file" id="foodPhoto" accept="image/*" style="display:none">
     <div class="fd-meals">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
       return `<button class="fd-meal" data-act="mealOpen" data-m="${m}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc(MEAL_ICON[m])}</span><b>${l}</b><em>${mk?Math.round(mk).toLocaleString("de-DE"):"–"}</em><span class="fd-k">${mk?"kcal":"&nbsp;"}${items.length>1?` · ${items.length} Einträge`:""}</span></button>`; }).join("")}</div>

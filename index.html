@@ -2021,7 +2021,13 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
 }
 /* Startseite nur sperren, wenn alles auf den Bildschirm passt – sonst normal scrollen (z. B. bei 3+ Splits) */
 function homeFitCheck(){ const h=document.querySelector(".home.fit"); if(!h || UI.tab!=="train") return;
-  const over=h.scrollHeight > window.innerHeight+2; document.body.classList.toggle("noscroll", !over); }
+  // tatsächliches Inhaltsende statt scrollHeight (das enthält den großen Abstand für Tableiste/Laufend-Leiste)
+  const kids=[...h.children].filter(e=>e.offsetParent!==null); if(!kids.length) return;
+  const bottom=Math.max(...kids.map(e=>e.getBoundingClientRect().bottom)) + (document.body.classList.contains("noscroll")?0:window.scrollY);
+  const tb=document.querySelector(".tabbar"), rs=$("resume");
+  let avail=window.innerHeight - (tb?tb.offsetHeight:0) - 8;
+  if(rs && rs.offsetParent!==null && getComputedStyle(rs).display!=="none") avail -= rs.offsetHeight + 8;
+  const over=bottom > avail; if(!over) window.scrollTo(0,0); document.body.classList.toggle("noscroll", !over); }
 window.addEventListener("resize", ()=>{ try{ homeFitCheck(); }catch(_){} });
 function renderTabbar(){
   $("tabbar").innerHTML = `

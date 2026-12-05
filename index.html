@@ -3181,6 +3181,8 @@ function startRest(sec){
   if(!S.active) return;
   sec = sec ?? curRest();
   S.active.restEnd = Date.now()+sec*1000; S.active.restTotal = sec; alerted=false;
+  // neue Pause hat Vorrang: „Pause vorbei · Weiter“ ausblenden
+  try{ hideRestDone(); }catch(_){} UI.rdHero=false;
   persist(); updateFab(); tick();
 }
 function stopRest(){ if(!S.active) return; S.active.restEnd=null; persist(); updateFab(); renderTimerPanel(); }

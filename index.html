@@ -7164,8 +7164,10 @@ initCloud();
 /* Seite tritt zurück, solange ein Fenster oder Blatt offen ist */
 (function(){ let y0=null, v0="", tm=null; const B=document.body; const vk=()=>[UI.tab,UI.nuTab,UI.progTab,UI.foodDay].join("|");
   // Solange die Seite „zurücktritt“, wird sie an ihrer Position eingefroren (iOS-Scroll-Sperre) – so kann nichts verrutschen
-  const unlock=restore=>{ if(!B.classList.contains("plock")) return; B.classList.remove("plock"); B.style.top="";
-    if(restore && y0!=null) window.scrollTo(0,y0); y0=null; };
+  const unlock=restore=>{ if(B.classList.contains("plock")){ B.classList.remove("plock"); B.style.top=""; }
+    if(restore && y0!=null && Math.abs(window.scrollY-y0)>1) window.scrollTo(0,y0); y0=null; };
+  // Tastatur in einem Fenster: Sperre lösen, sonst kann iOS das Fenster nicht über die Tastatur einpassen
+  document.addEventListener("focusin", ev=>{ const t=ev.target; if(t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.closest(".modal") && B.classList.contains("plock")){ const y=y0; unlock(true); y0=y; } });
   const upd=()=>{ const on=!!document.querySelector(".modal.open, .sheet.open"), was=B.classList.contains("pushed");
     if(on && !was){ clearTimeout(tm); unlock(true); const nos=B.classList.contains("noscroll"), st=nos?0:window.scrollY;
       if(!nos){ y0=st; v0=vk(); B.style.top=(-st)+"px"; B.classList.add("plock"); }

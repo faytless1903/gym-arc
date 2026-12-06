@@ -6334,6 +6334,7 @@ function modal(html){ const M=$("modal"), B=$("modalbox"), wasOpen=M.classList.c
   if(wasOpen){ B.classList.remove("swap"); void B.offsetWidth; B.classList.add("swap"); }
   mLock(); clearTimeout(modal.t); B.classList.remove("st-modal");
   B.innerHTML=`<div class="m-top"><button class="m-x" data-act="closeModal" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>`+html; B.scrollTop=0; M.classList.add("open");
+  if(B.querySelector("input:not([type=checkbox]):not([type=file]):not([type=hidden]), textarea")) requestAnimationFrame(()=>{ try{ window.plockRelease&&window.plockRelease(); }catch(_){} });
   // Fensterwechsel: Höhe weich angleichen statt springen
   if(wasOpen && !matchMedia("(prefers-reduced-motion: reduce)").matches){ clearTimeout(B._ht); B.style.transition=""; B.style.height="";
     const h1=B.getBoundingClientRect().height;
@@ -7170,6 +7171,8 @@ initCloud();
   const unlock=restore=>{ if(B.classList.contains("plock")){ B.classList.remove("plock"); B.style.top=""; }
     if(restore && y0!=null && Math.abs(window.scrollY-y0)>1) window.scrollTo(0,y0); y0=null; };
   // Tastatur in einem Fenster: Sperre lösen, sonst kann iOS das Fenster nicht über die Tastatur einpassen
+  // Fenster mit Eingabefeld: Sperre schon beim Öffnen/Wechseln lösen, nicht erst beim Tippen (sonst rutscht iOS das Fenster weg)
+  window.plockRelease=()=>{ if(B.classList.contains("plock")){ const y=y0; unlock(true); y0=y; } };
   document.addEventListener("focusin", ev=>{ const t=ev.target; if(t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.closest(".modal") && B.classList.contains("plock")){ const y=y0; unlock(true); y0=y; } });
   const upd=()=>{ const on=!!document.querySelector(".modal.open, .sheet.open"), was=B.classList.contains("pushed");
     if(on && !was){ clearTimeout(tm); unlock(true); const nos=B.classList.contains("noscroll"), st=nos?0:window.scrollY;

@@ -876,6 +876,22 @@
   try{ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function(ev){ var k = ev.data && ev.data.gaOpen; if(k) setTimeout(function(){ gaOpen(k); }, 150); }); }catch(_){}
   (function(){ try{ var q = new URLSearchParams(location.search), k = q.get("open"); if(!k) return; history.replaceState(null, "", location.pathname);
     var n = 0, t = setInterval(function(){ n++; if((typeof S !== "undefined" && S && (k !== "rest" || S.active) && document.getElementById("home") && document.getElementById("home").children.length) || n > 40){ clearInterval(t); gaOpen(k); } }, 250); }catch(_){} })();
+  /* Mahlzeit-Fotos in der Cloud (privater Ordner photos/<uid>/meals) – Coach findet sie auf jedem Gerät */
+  window.gymArcMealPhotos = {
+    put: async function(id, blob){
+      var uid = uidOf(); if(!uid || !blob) return false;
+      await stor("POST", "object/photos/" + uid + "/meals/" + id + ".jpg", blob, "image/jpeg");
+      try{ var r = await stor("POST", "object/list/photos", JSON.stringify({ prefix: uid + "/meals/", limit: 500, offset: 0, sortBy: { column: "name", order: "desc" } }), "application/json");
+        var a = ((await r.json()) || []).filter(function(o){ return /\.jpg$/.test(o.name || ""); }).slice(90);   // nur die letzten 90 behalten
+        if(a.length) await stor("DELETE", "object/photos", JSON.stringify({ prefixes: a.map(function(o){ return uid + "/meals/" + o.name; }) }), "application/json");
+      }catch(_){}
+      return true;
+    },
+    get: async function(id){
+      var uid = uidOf(); if(!uid) return null;
+      try{ var r = await stor("GET", "object/authenticated/photos/" + uid + "/meals/" + encodeURIComponent(id) + ".jpg"); return await r.blob(); }catch(_){ return null; }
+    }
+  };
   window.gymArcRecipe = { load: function(url){ return callFn("recipe", { url: url }); } };
   window.gymArcPhotos = { upload: phUpload, html: function(){
     if(!sess) return "";

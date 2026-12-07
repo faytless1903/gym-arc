@@ -5279,12 +5279,16 @@ function coachFix(i){ const C=UI.coach; const m=C&&C.msgs[i]; const fx=m&&m.fix;
 function coachFixHtml(m, i){ const fx=m.fix; if(!fx) return "";
   if(fx.done) return `<span class="co-fix done">✓ ${esc(fx.ref.name)} auf ${fx.to} kcal aktualisiert</span>`;
   return `<button class="m-btn pri co-fix" data-act="coachFix" data-i="${i}">Übernehmen: ${esc(fx.ref.name)} ${fx.from} → ${fx.to} kcal</button>`; }
-/* Mahlzeit-Fotos lokal auf dem Gerät (IndexedDB), die letzten 60 – für Rückfragen im Coach */
+/* Mahlzeit-Fotos: lokal (IndexedDB, letzte 60) + Cloud (Supabase, letzte 90) – für Rückfragen im Coach */
 const MPH={db:null};
 function mphDb(){ if(!MPH.db) MPH.db=new Promise((res,rej)=>{ try{ const r=indexedDB.open("gymarc-meal-photos",1); r.onupgradeneeded=()=>r.result.createObjectStore("p"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); return MPH.db; }
-async function mphPut(id, blob){ try{ const db=await mphDb(); const tx=db.transaction("p","readwrite"), st=tx.objectStore("p"); st.put(blob, id);
+async function mphPut(id, blob){ try{ window.gymArcMealPhotos && window.gymArcMealPhotos.put(id, blob).catch(()=>{}); }catch(_){}
+  try{ const db=await mphDb(); const tx=db.transaction("p","readwrite"), st=tx.objectStore("p"); st.put(blob, id);
     const kr=st.getAllKeys(); kr.onsuccess=()=>{ const K=kr.result.map(String).sort(); K.slice(0, Math.max(0, K.length-60)).forEach(x=>st.delete(x)); }; }catch(_){} }
-async function mphGet(id){ try{ const db=await mphDb(); return await new Promise(res=>{ const r=db.transaction("p").objectStore("p").get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }); }catch(_){ return null; } }
+async function mphGet(id){ let b=null;
+  try{ const db=await mphDb(); b=await new Promise(res=>{ const r=db.transaction("p").objectStore("p").get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }); }catch(_){}
+  if(!b && window.gymArcMealPhotos){ try{ b=await window.gymArcMealPhotos.get(id); }catch(_){} }   // anderes Gerät / lokal gelöscht → aus der Cloud
+  return b; }
 /* Fragt der Nutzer nach Kalorien/Mengen einer Mahlzeit, das passende Foto mitschicken */
 async function coachPhotos(msg){
   if(!/bild|foto|kalorie|kcal|passt|stimm|wenig|viel|schätz|portion|menge|gramm|realistisch|niedrig|hoch|eiweiß|protein|zu klein|zu groß/i.test(msg)) return {imgs:[], note:""};

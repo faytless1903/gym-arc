@@ -4652,7 +4652,7 @@ function kanAdd(id){ const g=kanList().find(x=>x.id===id); if(!g) return; const 
   d[foodMeal].push({...pickVals(g), ...(g.lab&&g.lab.length?{comp:g.lab.map(c=>({...c, k100:{...c.k100}}))}:{}), kantine:g.id, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(g.name+" eingetragen");
   if(UI.mealOpen===foodMeal) mealOpen(foodMeal); }
 function kanUpsert(it){ const L=kanList(); const nm=String(it.name||"Kantinen-Gericht").slice(0,60); const ex=L.find(x=>(x.name||"").toLowerCase()===nm.toLowerCase());
-  const val={name:nm, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:String(it.parts||"").slice(0,200), ...(it.comp&&it.comp.length?{lab:it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})}))}:{})};
+  const val={name:nm, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:String(it.parts||"").slice(0,200), ...(it.comp&&it.comp.length?{lab:it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})}))}:{}), ...(it.ph?{ph:it.ph}:{})};
   let id; if(ex){ Object.assign(ex, val); id=ex.id; } else { id="kn"+Date.now().toString(36); L.unshift({id, ...val}); } saveNutri(); return {neu:!ex, id}; }
 function kanFromFood(){ const e=UI.foodEdit; if(!e) return; const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
   const it={...e.it, name:g("name").trim()||e.it.name||"Kantinen-Gericht", kcal:num(g("kcal"))||e.it.kcal||0, p:num(g("p"))||e.it.p||0, c:num(g("c"))||e.it.c||0, f:num(g("f"))||e.it.f||0};
@@ -4712,6 +4712,7 @@ function recEditor(r, msg){
   const FV=!!R.isFav, KN=!!R.isKan;
   modal(`<h3>${KN?(R.id?"Kantinen-Gericht":"Neues Kantinen-Gericht"):FV?(R.id?"Favorit bearbeiten":"Neuer Favorit"):(R.id?"Rezept bearbeiten":"Neues Rezept")}</h3>
     ${FV?favSeg("ing", R.id):""}
+    ${KN&&R.ph?`<div class="fe-phrow"><button class="fe-ph" data-act="fePhoto" data-ph="${esc(R.ph)}">${svgIc("camera")}Foto ansehen</button></div>`:""}
     ${msg?`<p class="nu-hint ${/fehl|nicht/.test(msg)?"warn":""}">${esc(msg)}</p>`:""}
     ${!R.id && !FV && !KN && window.gymArcRecipe && !L.length && !(R.ingredients||"").trim() ? `<div class="re-imp"><input id="re_url" type="url" inputmode="url" placeholder="Rezept-Link einfügen" autocomplete="off" enterkeyhint="go"><button class="m-btn" data-act="recImport">Importieren</button></div>`:""}
     <label class="nu-f" style="margin-bottom:12px"><span>Name</span><div><input id="re_name" value="${esc(R.name)}" placeholder="${KN?"z. B. Gebratener Leberkäse mit Kartoffelspalten":FV?"z. B. Kaffee mit Milch (Arbeit)":"z. B. Chili con Carne"}" style="font-size:18px"></div></label>
@@ -5292,7 +5293,7 @@ async function mphGet(id){ let b=null;
   if(!b && window.gymArcMealPhotos){ try{ b=await window.gymArcMealPhotos.get(id); }catch(_){} }   // anderes Gerät / lokal gelöscht → aus der Cloud
   return b; }
 /* Foto zum Eintrag im Vollbild – Antippen schließt */
-async function fePhoto(){ const id=UI.foodEdit&&UI.foodEdit.it&&UI.foodEdit.it.ph; if(!id) return;
+async function fePhoto(id){ if(!id) return;
   const b=document.querySelector("[data-act=fePhoto]"); if(b) b.disabled=true;
   const blob=await mphGet(id); if(b) b.disabled=false;
   if(!blob){ toast("Foto nicht mehr verfügbar"); return; }
@@ -5886,7 +5887,7 @@ function foodEditor(it, meal, idx, msg){
     ${msg?`<p class="nu-hint ${/übernommen|^Offizielle|^Kantinenbehälter/.test(msg)?"":"warn"}">${esc(msg)}</p>`:""}
     ${it.verified?`<div class="fd-ok">✓ Geprüfte Herstellerangaben</div>`:""}
     ${it.parts && !it.comp?`<p>${esc(it.parts)}</p>`:""}
-    ${it.ph?`<div class="fe-phrow"><button class="fe-ph" data-act="fePhoto">${svgIc("camera")}Foto ansehen</button></div>`:""}
+    ${it.ph?`<div class="fe-phrow"><button class="fe-ph" data-act="fePhoto" data-ph="${esc(it.ph)}">${svgIc("camera")}Foto ansehen</button></div>`:""}
     <label class="nu-f" style="margin-bottom:10px"><span>Name</span><div><input id="fe_name" value="${esc(it.name||"")}" style="font-size:18px"></div></label>
     ${it.comp ? compBox(it) : amtBox(it)}
     ${it.comp?`<div class="re-sum" id="feSum">${sumRow("Nährwerte", it)}</div>`:""}
@@ -5902,7 +5903,7 @@ function foodEditor(it, meal, idx, msg){
 function kanSyncItem(it){
   if(it.kanAuto && it.kantine){ const kg=kanList().find(x=>x.id===it.kantine);
     if(kg){ const nm=String(it.name).slice(0,60); const dup=kanList().find(x=>x!==kg && (x.name||"").toLowerCase()===nm.toLowerCase());
-      if(!dup) kg.name=nm; Object.assign(kg, {kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200)});
+      if(!dup) kg.name=nm; if(it.ph) kg.ph=it.ph; Object.assign(kg, {kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200)});
       if(it.comp&&it.comp.length) kg.lab=it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})})); else delete kg.lab;
       saveNutri(); } }
 }
@@ -6829,7 +6830,7 @@ document.addEventListener("click", ev=>{
     case "coachAsk": coachSend(b.dataset.q); break;
     case "coachNew": UI.coach=null; coachOpen(); break;
     case "coachFix": coachFix(+b.dataset.i); break;
-    case "fePhoto": fePhoto(); break;
+    case "fePhoto": fePhoto(b.dataset.ph); break;
     case "bcClose": bcClose(); break;
     case "bcManual": { const c=String(($("bcCode")||{}).value||"").replace(/\D/g,""); if(!/^\d{8,14}$/.test(c)){ const m=$("bcMsg"); if(m) m.textContent="Bitte die 8- bis 13-stellige Nummer eintippen."; break; } bcFound(c); break; }
     case "favShow100": { const E=favRead(); if(E){ E.show100=true; favRender(); } break; }

@@ -881,8 +881,8 @@
     put: async function(id, blob){
       var uid = uidOf(); if(!uid || !blob) return false;
       await stor("POST", "object/photos/" + uid + "/meals/" + id + ".jpg", blob, "image/jpeg");
-      try{ var r = await stor("POST", "object/list/photos", JSON.stringify({ prefix: uid + "/meals/", limit: 500, offset: 0, sortBy: { column: "name", order: "desc" } }), "application/json");
-        var a = ((await r.json()) || []).filter(function(o){ return /\.jpg$/.test(o.name || ""); }).slice(90);   // nur die letzten 90 behalten
+      try{ var r = await stor("POST", "object/list/photos", JSON.stringify({ prefix: uid + "/meals/", limit: 1500, offset: 0, sortBy: { column: "name", order: "desc" } }), "application/json");
+        var a = ((await r.json()) || []).filter(function(o){ return /\.jpg$/.test(o.name || ""); }).slice(1100);   // ca. ein Jahr behalten (~150 KB je Foto)
         if(a.length) await stor("DELETE", "object/photos", JSON.stringify({ prefixes: a.map(function(o){ return uid + "/meals/" + o.name; }) }), "application/json");
       }catch(_){}
       return true;

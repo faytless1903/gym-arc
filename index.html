@@ -1320,6 +1320,7 @@ body.ob-mode .tabbar{display:none}
 .lib-new{margin:0 0 14px}
 .ne-top{display:flex;gap:10px;align-items:center}.ne-top .ex-thumb{flex-shrink:0}.ne-top input{flex:1;min-width:0}
 .co-mdl{display:block;margin-top:6px;font-size:11px;color:var(--faint)}
+.co-fix{display:block;width:100%;margin-top:10px;font-size:14px;padding:10px 12px}.co-fix.done{color:var(--good);font-size:13px;padding:0;margin-top:8px}
 .ed-search{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 0 10px}.ed-search input{width:100%;height:46px;border:0;border-radius:14px;background:var(--tile);padding:0 16px;font-size:16px;color:var(--ink);outline:none;-webkit-appearance:none}
 .w-empty{background:var(--surface);border-radius:var(--r-lg);padding:18px;margin-bottom:12px}.w-empty b{display:block;font-size:17px;margin-bottom:4px}.w-empty span{color:var(--muted);font-size:14px;line-height:1.45}
 .wb-ini{font-weight:800;font-size:22px;color:#fff;letter-spacing:-.02em}
@@ -5217,7 +5218,9 @@ function coachContext(){
   }catch(_){}
   try{ const k=todayKey(); const t=dayTotals(k); const x=dayExtras(k); const d=(S.food||{})[k]||{};
     L.push(`Heute (${k}, ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr) gegessen: ${Math.round(t.kcal)} kcal, ${Math.round(t.p)} g E, ${Math.round(t.c)} g KH, ${Math.round(t.f)} g F, Ballaststoffe ca. ${Math.round(x.fib)} g, Zucker ca. ${Math.round(x.sug)} g.`);
-    const items=MEALS.map(([m,l])=>(d[m]||[]).length?`${l}: ${(d[m]||[]).map(it=>`${it.name} (${Math.round(+it.kcal||0)} kcal, ${Math.round(+it.p||0)} g E)`).join("; ")}`:"").filter(Boolean);
+    const R=UI.coachRefs={}; let n=0;
+    const items=MEALS.map(([m,l])=>(d[m]||[]).length?`${l}: ${(d[m]||[]).map((it,i)=>{ const id="E"+(++n); R[id]={k, m, i, t:it.t, name:it.name, kcal:Math.round(+it.kcal||0), ph:it.ph||null};
+      return `[${id}] ${it.name} (${Math.round(+it.kcal||0)} kcal, ${Math.round(+it.p||0)} g E, ${Math.round(+it.c||0)} g KH, ${Math.round(+it.f||0)} g F${coachSrc(it)})`; }).join("; ")}`:"").filter(Boolean);
     if(items.length) L.push("Heutige Einträge – "+items.join(" | "));
     const days=[]; for(let i=1;i<=7;i++){ const kk=todayKey(new Date(Date.now()-i*864e5)); const tt=dayTotals(kk); if(tt.kcal>0) days.push(`${kk}: ${Math.round(tt.kcal)} kcal, ${Math.round(tt.p)} g E`); }
     if(days.length) L.push("Letzte Tage: "+days.join(" | "));
@@ -5233,12 +5236,72 @@ function coachContext(){
   }catch(_){}
   return L.join("\n");
 }
+/* Herkunft und Rechenweg eines Eintrags – damit der Coach dieselben Zahlen sieht wie die App */
+function coachSrc(it){ const P=[];
+  P.push(it.label?"Nährwerttabelle abgelesen":it.ai?"Foto-Schätzung der App":it.ean?"Barcode":it.kantine?"Kantinengericht":"von Hand eingetragen");
+  if(it.comp&&it.comp.length) P.push("Bestandteile: "+it.comp.map(c=>`${c.name} ${r1(c.g)} g = ${r1(compVals(c).kcal)} kcal${c.k100?` (BLS ${r1(c.k100.kcal)} kcal/100 g)`:" (geschätzt)"}`).join(", "));
+  else if(it.p100 && it.grams) P.push(`${r1(it.grams)} g à ${r1(it.p100.kcal)} kcal/100 g`);
+  else if(it.parts) P.push(String(it.parts).slice(0,160));
+  if((it.sides||[]).length) P.push("Beilagen: "+it.sides.map(x=>`${x.name} ${x.kcal} kcal`).join(", "));
+  if(it.ph) P.push("Foto gespeichert");
+  return "; "+P.join("; ");
+}
+/* Korrektur aus dem Coach-Chat auf einen Eintrag anwenden (nur Vorschau, nichts speichern) */
+function coachFixCalc(fx){ const r=fx&&fx.ref; if(!r) return null; const d=foodDay(r.k); const A=d[r.m]||[];
+  let idx=A.findIndex(x=>x.t===r.t && x.name===r.name); if(idx<0 && A[r.i] && A[r.i].name===r.name) idx=r.i; if(idx<0) return null;
+  const old=A[idx], it=JSON.parse(JSON.stringify(old)); const low=v=>String(v||"").toLowerCase().trim();
+  if(fx.gramm && it.comp && it.comp.length){ let hit=0;
+    for(const [nm,g] of Object.entries(fx.gramm)){ if(!(+g>=0)) continue; const q=low(nm);
+      const c=it.comp.find(c=>low(c.name)===q) || it.comp.find(c=>low(c.name).includes(q)||q.includes(low(c.name)));
+      if(c){ if(!c.k100 && c.g0==null) c.g0=c.g||1; c.g=Math.round(+g); hit++; } }
+    if(!hit) return null;
+    const b=compSum(it.comp); if((it.sides||[]).length){ const t=sumSides(it.sides); it.main={...b}; ["kcal","p","c","f"].forEach(k=>it[k]=Math.round(b[k]+t[k])); } else Object.assign(it, b);
+    it.parts=compText(it.comp);
+  } else if(["kcal","p","c","f"].every(k=>isFinite(+fx[k]) && fx[k]!==null)){
+    ["kcal","p","c","f"].forEach(k=>it[k]=Math.max(0,Math.round(+fx[k]))); delete it.comp; delete it.p100; delete it.sides; delete it.main; it.base={kcal:it.kcal,p:it.p,c:it.c,f:it.f}; it.amt=1;
+  } else return null;
+  if(Math.abs(it.kcal-old.kcal)<1 && ["p","c","f"].every(k=>Math.abs((it[k]||0)-(old[k]||0))<1)) return null;
+  return {r, idx, old, it};
+}
+function coachFix(i){ const C=UI.coach; const m=C&&C.msgs[i]; const fx=m&&m.fix; if(!fx||fx.done) return;
+  const R=coachFixCalc(fx); if(!R){ toast("Eintrag hat sich inzwischen geändert – frag den Coach nochmal"); return; }
+  const it=R.it, o=R.old;
+  // wie beim Bearbeiten von Hand: Foto-Schätzung korrigiert → als Referenz für künftige Schätzungen merken
+  if(o.ai && !o.label && (Math.abs(it.kcal-o.kcal)>=10 || ["p","c","f"].some(k=>Math.abs((it[k]||0)-(o[k]||0))>=3))){ const n=NU(); n.photoRefs=(n.photoRefs||[]).filter(r=>r.name!==it.name);
+    n.photoRefs.push({id:"ref"+Date.now().toString(36), name:it.name, desc:`${it.name}${it.parts?` (${String(it.parts).slice(0,140)})`:""}: so eine Portion`, kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), t:Date.now()});
+    if(n.photoRefs.length>30) n.photoRefs.shift(); saveNutri(); }
+  foodDay(R.r.k)[R.r.m][R.idx]=it; kanSyncItem(it); saveFoodDay(R.r.k);
+  fx.done=true; fx.to=Math.round(it.kcal);
+  const b=document.querySelector(`[data-act=coachFix][data-i="${i}"]`); if(b){ b.outerHTML=`<span class="co-fix done">✓ ${esc(it.name)} auf ${Math.round(it.kcal)} kcal aktualisiert</span>`; }
+  try{ keepScrollHome(renderHome); }catch(_){}
+  toast(it.name+" aktualisiert"+(it.kanAuto&&it.kantine?" · Kantinengericht auch":""));
+}
+function coachFixHtml(m, i){ const fx=m.fix; if(!fx) return "";
+  if(fx.done) return `<span class="co-fix done">✓ ${esc(fx.ref.name)} auf ${fx.to} kcal aktualisiert</span>`;
+  return `<button class="m-btn pri co-fix" data-act="coachFix" data-i="${i}">Übernehmen: ${esc(fx.ref.name)} ${fx.from} → ${fx.to} kcal</button>`; }
+/* Mahlzeit-Fotos lokal auf dem Gerät (IndexedDB), die letzten 60 – für Rückfragen im Coach */
+const MPH={db:null};
+function mphDb(){ if(!MPH.db) MPH.db=new Promise((res,rej)=>{ try{ const r=indexedDB.open("gymarc-meal-photos",1); r.onupgradeneeded=()=>r.result.createObjectStore("p"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); return MPH.db; }
+async function mphPut(id, blob){ try{ const db=await mphDb(); const tx=db.transaction("p","readwrite"), st=tx.objectStore("p"); st.put(blob, id);
+    const kr=st.getAllKeys(); kr.onsuccess=()=>{ const K=kr.result.map(String).sort(); K.slice(0, Math.max(0, K.length-60)).forEach(x=>st.delete(x)); }; }catch(_){} }
+async function mphGet(id){ try{ const db=await mphDb(); return await new Promise(res=>{ const r=db.transaction("p").objectStore("p").get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }); }catch(_){ return null; } }
+/* Fragt der Nutzer nach Kalorien/Mengen einer Mahlzeit, das passende Foto mitschicken */
+async function coachPhotos(msg){
+  if(!/bild|foto|kalorie|kcal|passt|stimm|wenig|viel|schätz|portion|menge|gramm|realistisch|niedrig|hoch|eiweiß|protein|zu klein|zu groß/i.test(msg)) return {imgs:[], note:""};
+  const low=msg.toLowerCase(); const L=Object.entries(UI.coachRefs||{}).filter(([,r])=>r.ph);
+  if(!L.length) return {imgs:[], note:""};
+  let pick=L.filter(([,r])=> String(r.name||"").toLowerCase().split(/[^a-zäöüß]+/).some(w=>w.length>=5 && low.includes(w)) || new RegExp("\\b"+r.kcal+"\\b").test(low));
+  if(!pick.length) pick=[L.slice().sort((a,b)=>(b[1].t||0)-(a[1].t||0))[0]];
+  const imgs=[], ids=[];
+  for(const [id,r] of pick.slice(0,2)){ const b=await mphGet(r.ph); if(b){ imgs.push(b); ids.push(`${id} „${r.name}“`); } }
+  return {imgs, note: ids.length?`\n\n[Angehängt: Foto von ${ids.join(" und ")}]`:""};
+}
 const COACH_TIPS_FN=()=>{ let m=null; try{ const r=nuCalc(NU()); m=r&&r.mode; }catch(_){}
   return ["Was soll ich heute noch essen?", m==="cut"?"Wie läuft mein Cut?":m==="bulk"?"Wie läuft mein Aufbau?":"Wie entwickelt sich mein Gewicht?", "Wo stagniere ich – und was tun?","Bewerte meine letzte Trainingswoche"]; };
 function coachOpen(){
   const C=UI.coach && Date.now()-UI.coach.t<30*60000 ? UI.coach : (UI.coach={t:Date.now(), msgs:[], ctx:null});
   modal(`<div class="co-h"><h3 style="margin:0">Coach</h3>${C.msgs.length?`<button class="link sm" data-act="coachNew">Neuer Chat</button>`:""}</div>
-    <div class="rcc-l co-log" id="coLog">${C.msgs.map(m=>`<div class="rcc-m ${m.role==="user"?"u":"c"}">${esc(m.content).replace(/\n/g,"<br>")}</div>`).join("")}</div>
+    <div class="rcc-l co-log" id="coLog">${C.msgs.map((m,i)=>`<div class="rcc-m ${m.role==="user"?"u":"c"}">${esc(m.content).replace(/\n/g,"<br>")}${m.role==="user"?"":coachFixHtml(m,i)}</div>`).join("")}</div>
     ${C.msgs.length?"":`<div class="co-tips">${COACH_TIPS_FN().map(q=>`<button data-act="coachAsk" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`}
     <div class="rcc-in co-in"><input id="coachIn" placeholder="Frag deinen Coach …" autocomplete="off" enterkeyhint="send"><button class="m-btn pri" data-act="coachSend" aria-label="Senden">↑</button></div>`);
   const lg=$("coLog"); if(lg) lg.scrollTop=lg.scrollHeight;
@@ -5260,22 +5323,29 @@ function coachTier(msg, C){
 async function coachSend(q){
   const C=UI.coach; if(!C) return; const el=$("coachIn"); const msg=String(q||(el&&el.value)||"").trim(); if(!msg || C.busy) return;
   if(el) el.value=""; C.busy=true; C.t=Date.now();
-  if(!C.ctx) C.ctx=coachContext();
+  C.ctx=coachContext();   // bei jeder Frage neu – so sieht der Coach immer die aktuellen Einträge
   C.msgs.push({role:"user", content:msg});
   const tips=document.querySelector(".co-tips"); if(tips) tips.remove();
   const lg=$("coLog"); const add=(cls,txt)=>{ if(!lg) return null; const d=document.createElement("div"); d.className="rcc-m "+cls; d.innerHTML=esc(txt).replace(/\n/g,"<br>"); lg.appendChild(d); lg.scrollTop=lg.scrollHeight; return d; };
   add("u", msg); const w=add("c wait","Claude denkt nach …");
   const sample=await getSample();
   if(!sample){ if(w) w.remove(); add("c","Claude ist hier gerade nicht erreichbar."); C.msgs.pop(); C.busy=false; return; }
-  const sys=`Du bist ein erfahrener Kraftsport- und Ernährungscoach in der App „Gym Arc“. Antworte auf Deutsch und SEHR KURZ: höchstens 2–4 Sätze oder bis zu 4 kurze Stichpunkte, Antwort zuerst. Nur das, was für die Frage nötig ist – keine Einleitung, keine Zusammenfassung am Ende, keine Wiederholung der Daten des Nutzers, keine Zusatztipps ohne Anlass. Ausführlicher nur, wenn der Nutzer ausdrücklich danach fragt. Rechne nach, statt zu schätzen. Keine medizinischen Diagnosen; bei Beschwerden zum Arzt raten. Wenn Daten fehlen, sag das in einem Satz.\n\nDATEN DES NUTZERS:\n${C.ctx}`;
-  const msgs=C.msgs.slice(-9).map((m,i)=>({role:m.role, content: i===0 ? sys+"\n\nFRAGE: "+m.content : m.content}));
-  if(msgs[0].role!=="user") msgs.shift();
+  const sys=`Du bist ein erfahrener Kraftsport- und Ernährungscoach in der App „Gym Arc“. Antworte auf Deutsch und SEHR KURZ: höchstens 2–4 Sätze oder bis zu 4 kurze Stichpunkte, Antwort zuerst. Nur das, was für die Frage nötig ist – keine Einleitung, keine Zusammenfassung am Ende, keine Wiederholung der Daten des Nutzers, keine Zusatztipps ohne Anlass. Ausführlicher nur, wenn der Nutzer ausdrücklich danach fragt. Rechne nach, statt zu schätzen. Keine medizinischen Diagnosen; bei Beschwerden zum Arzt raten. Wenn Daten fehlen, sag das in einem Satz.\n\nMAHLZEITEN: Die Werte der Einträge sind die verbindlichen Zahlen der App (Foto-Schätzung = erkannte Bestandteile mit Gramm, Nährwerte aus dem BLS). Widersprich ihnen nie mit pauschalen Durchschnittswerten wie „so ein Gericht hat meist …“. Fragt der Nutzer, ob ein Wert passt, prüfe die Bestandteile und Grammangaben; ist ein Foto angehängt, vergleiche die Mengen mit dem Foto. Sag klar: passt – oder welcher Bestandteil zu niedrig/hoch angesetzt ist und welche Grammzahl realistischer ist. Ist kein Foto angehängt, bewerte anhand der Bestandteile. Empfiehlst du eine Korrektur, hänge als allerletzte Zeile genau an: KORREKTUR {"eintrag":"E1","gramm":{"Bestandteil wie in den Daten":Gramm}} – bei Einträgen ohne Bestandteile stattdessen KORREKTUR {"eintrag":"E1","kcal":Zahl,"p":Zahl,"c":Zahl,"f":Zahl}. Die App rechnet daraus selbst nach und bietet dem Nutzer einen Button zum Übernehmen an; nenne deshalb im Text keine eigene neue kcal-Summe. Ohne Korrekturbedarf keine solche Zeile.\n\nDATEN DES NUTZERS:\n${C.ctx}`;
+  const ph=await coachPhotos(msg);
+  let msgs=C.msgs.slice(-9).map(m=>({role:m.role, content:m.content}));
+  while(msgs.length && msgs[0].role!=="user") msgs.shift();
+  msgs[0].content=sys+"\n\nFRAGE: "+msgs[0].content; msgs[msgs.length-1].content+=ph.note;
   try{
-    const tier=coachTier(msg, C);
-    const res=await sample(msgs.length===1 ? msgs[0].content : msgs, {modelTier:tier, cache:false});
-    const txt=String((res&&res.text)||"").trim()||"Keine Antwort erhalten.";
-    if(w) w.remove(); const d=add("c", txt); if(d) d.insertAdjacentHTML("beforeend", `<span class="co-mdl">${tier==="quick"?"Haiku · kurze Frage":"Sonnet · ausführlich"}</span>`);
-    C.msgs.push({role:"assistant", content:txt, model:tier});
+    const tier=ph.imgs.length ? "default" : coachTier(msg, C);
+    const res=await sample(msgs.length===1 ? msgs[0].content : msgs, {modelTier:tier, cache:false, ...(ph.imgs.length?{images:ph.imgs}:{})});
+    let txt=String((res&&res.text)||"").trim()||"Keine Antwort erhalten.";
+    // Korrekturvorschlag herauslösen → Button statt Zahlenwirrwarr
+    let fix=null; const km=txt.match(/\n?\s*KORREKTUR\s*:?\s*(\{[\s\S]*\})\s*$/);
+    if(km){ txt=txt.slice(0, km.index).trim()||"Korrektur vorgeschlagen:";
+      try{ const fx=JSON.parse(km[1]); const ref=(UI.coachRefs||{})[fx.eintrag];
+        if(ref){ fx.ref={...ref}; const R=coachFixCalc(fx); if(R) fix={...fx, from:Math.round(R.old.kcal), to:Math.round(R.it.kcal)}; } }catch(_){} }
+    C.msgs.push({role:"assistant", content:txt, model:tier, ...(fix?{fix}:{})});
+    if(w) w.remove(); const d=add("c", txt); if(d) d.insertAdjacentHTML("beforeend", `${fix?coachFixHtml(C.msgs[C.msgs.length-1], C.msgs.length-1):""}<span class="co-mdl">${tier==="quick"?"Haiku · kurze Frage":"Sonnet · ausführlich"}${ph.imgs.length?" · mit Foto":""}</span>`);
   }catch(e){ if(w) w.remove(); add("c", e&&e.code==="rate_limited"?"Gerade zu viele Anfragen – bitte kurz warten.":"Das hat nicht geklappt – bitte nochmal versuchen."); C.msgs.pop(); }
   C.busy=false;
 }
@@ -5713,6 +5783,7 @@ B) Eine Mahlzeit oder ein Lebensmittel ohne Nährwerttabelle: ${MEAL_PROMPT} Erg
       if(comp.length){ Object.assign(it, compSum(comp), {comp, parts:""}); }
     }
     if(!it.comp){ const gEst=Math.round(+res.gramm); if(gEst>20 && it.kcal>0){ it.p100={kcal:it.kcal*100/gEst, p:it.p*100/gEst, c:it.c*100/gEst, f:it.f*100/gEst}; it.grams=gEst; it.estG=gEst; } }
+    it.ph="m"+Date.now(); mphPut(it.ph, blob);   // Foto lokal merken, damit der Coach es bei Rückfragen sehen kann
     let kmsg; if(res.kantine===true || res.kantine==="true"){ try{ const r=kanUpsert(it), neu=r.neu; it.kantine=r.id; it.kanAuto=true; kmsg=`Kantinenbehälter erkannt – ${neu?"unter Essen › Kantine gespeichert":"Gericht unter Essen › Kantine aktualisiert"}. Änderungen hier übernimmt das Kantinengericht.`; }catch(_){} }
     foodEditor(it, meal, -1, kmsg);
   }catch(err){
@@ -5799,7 +5870,7 @@ function foodEditor(it, meal, idx, msg){
   UI.foodEdit={it, meal, idx};
   const f=(k,l,u)=>`<label class="nu-f"><span>${l}</span><div><input inputmode="decimal" id="fe_${k}" value="${it[k]??""}"><em>${u}</em></div></label>`;
   modal(`<h3>${idx<0?"Mahlzeit hinzufügen":"Mahlzeit bearbeiten"}</h3>
-    ${msg?`<p class="nu-hint ${/übernommen|^Offizielle/.test(msg)?"":"warn"}">${esc(msg)}</p>`:""}
+    ${msg?`<p class="nu-hint ${/übernommen|^Offizielle|^Kantinenbehälter/.test(msg)?"":"warn"}">${esc(msg)}</p>`:""}
     ${it.verified?`<div class="fd-ok">✓ Geprüfte Herstellerangaben</div>`:""}
     ${it.parts && !it.comp?`<p>${esc(it.parts)}</p>`:""}
     <label class="nu-f" style="margin-bottom:10px"><span>Name</span><div><input id="fe_name" value="${esc(it.name||"")}" style="font-size:18px"></div></label>
@@ -5813,6 +5884,13 @@ function foodEditor(it, meal, idx, msg){
     <div class="fe-save2"><button class="m-btn" data-act="favToggle">${isFav(it)?"★ Favorit":"☆ Favorit"}</button></div>
 
     ${idx>=0?`<button class="m-btn red" data-act="foodDel">Löschen</button>`:""}`);
+}
+function kanSyncItem(it){
+  if(it.kanAuto && it.kantine){ const kg=kanList().find(x=>x.id===it.kantine);
+    if(kg){ const nm=String(it.name).slice(0,60); const dup=kanList().find(x=>x!==kg && (x.name||"").toLowerCase()===nm.toLowerCase());
+      if(!dup) kg.name=nm; Object.assign(kg, {kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200)});
+      if(it.comp&&it.comp.length) kg.lab=it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})})); else delete kg.lab;
+      saveNutri(); } }
 }
 function foodSave(){
   const e=UI.foodEdit; if(!e) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
@@ -5839,11 +5917,7 @@ function foodSave(){
   if(e.idx<0) d[e.meal].push(it); else d[e.meal][e.idx]=it;
   if(e.it.sid) it.sid=e.it.sid;
   // Per Foto erkanntes Kantinengericht: Korrekturen beim Eintragen/Bearbeiten ins Kantinengericht übernehmen
-  if(it.kanAuto && it.kantine){ const kg=kanList().find(x=>x.id===it.kantine);
-    if(kg){ const nm=String(it.name).slice(0,60); const dup=kanList().find(x=>x!==kg && (x.name||"").toLowerCase()===nm.toLowerCase());
-      if(!dup) kg.name=nm; Object.assign(kg, {kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200)});
-      if(it.comp&&it.comp.length) kg.lab=it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})})); else delete kg.lab;
-      saveNutri(); } }
+  kanSyncItem(it);
   saveFoodDay(k); UI.foodEdit=null; closeModal(); keepScrollHome(renderHome); toast(it.name+" gespeichert"+(refNote?" · Korrektur für Foto-Schätzungen gemerkt":"")+(eanNote?" · Werte für diesen Barcode gemerkt":"")); if(UI.mealOpen===e.meal) mealOpen(e.meal);
 }
 function foodDel(){ const e=UI.foodEdit; if(!e) return; const k=UI.foodDay||todayKey(); foodDay(k)[e.meal].splice(e.idx,1); saveFoodDay(k); UI.foodEdit=null; closeModal(); keepScrollHome(renderHome); if(UI.mealOpen===e.meal) mealOpen(e.meal); }
@@ -6740,6 +6814,7 @@ document.addEventListener("click", ev=>{
     case "coachSend": coachSend(); break;
     case "coachAsk": coachSend(b.dataset.q); break;
     case "coachNew": UI.coach=null; coachOpen(); break;
+    case "coachFix": coachFix(+b.dataset.i); break;
     case "bcClose": bcClose(); break;
     case "bcManual": { const c=String(($("bcCode")||{}).value||"").replace(/\D/g,""); if(!/^\d{8,14}$/.test(c)){ const m=$("bcMsg"); if(m) m.textContent="Bitte die 8- bis 13-stellige Nummer eintippen."; break; } bcFound(c); break; }
     case "favShow100": { const E=favRead(); if(E){ E.show100=true; favRender(); } break; }

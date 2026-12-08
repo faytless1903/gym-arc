@@ -1509,6 +1509,10 @@ body.kp-open .dock{display:none!important}
 .hw-go.rd-pulse{animation:rdGlow 1.2s ease-in-out 3}
 
 body.plock{position:fixed;left:0;right:0;width:100%}
+
+.fe-nmrow{display:flex;gap:10px;align-items:stretch}.fe-nmrow>.nu-f{flex:1;min-width:0}
+.fe-th{flex:0 0 auto;width:74px;margin-bottom:12px;border-radius:14px;overflow:hidden;background:var(--tile);padding:0}
+.fe-th img{width:100%;height:100%;object-fit:cover;display:block}.fe-th img:not([src]){visibility:hidden}
 /* ===== Fenster & Hintergrund-Zoom wie iOS: eine Kurve, eine Dauer, GPU-Ebenen vorbereitet ===== */
 :root{--ios-ease:cubic-bezier(.32,.72,0,1);--ios-dur:.46s}
 #home{transition:transform var(--ios-dur) var(--ios-ease),border-radius var(--ios-dur) var(--ios-ease),background-color var(--ios-dur) var(--ios-ease)}
@@ -2110,6 +2114,11 @@ function infoify(){ const mb=$("modalbox"); if(!mb) return;
     let t=b.textContent.replace(/:\s*$/,"").trim(), pc=""; const m=t.match(/^(.*) \((\d+ %)\)$/); if(m){ t=m[1]; pc=m[2]; }
     b.remove(); const body=p.innerHTML.replace(/^\s*:?\s*/,""); const d=document.createElement("div"); d.className="inf-c";
     d.innerHTML=`<div class="inf-h"><b>${t}</b>${pc?`<em>${pc}</em>`:""}</div><div class="inf-t">${body}</div>`; p.replaceWith(d); }); }
+// Foto einer Mahlzeit als Vorschaubild neben dem Namen (Antippen = Vollbild)
+function phThumb(ph){ if(!ph) return ""; setTimeout(phThumbFill,0);
+  return `<button class="fe-th" data-act="fePhoto" data-ph="${esc(ph)}" aria-label="Foto ansehen"><img data-phimg="${esc(ph)}" alt=""></button>`; }
+async function phThumbFill(){ for(const im of document.querySelectorAll("img[data-phimg]:not([src])")){ const b=await mphGet(im.dataset.phimg);
+  if(b){ im.src=URL.createObjectURL(b); } else { const bt=im.closest(".fe-th"); if(bt) bt.remove(); } } }
 function sDate(d){ const x=new Date(d), o={day:"numeric",month:"short"}; if(x.getFullYear()!==new Date().getFullYear()) o.year="numeric"; return x.toLocaleDateString("de-DE",o); }
 // Balken nach Gramm (passt zu den angezeigten g-Werten)
 function mBar(p,c,f){ p=Math.max(0,+p||0); c=Math.max(0,+c||0); f=Math.max(0,+f||0); const t=p+c+f; if(!t) return ""; return `<div class="mbar"><i class="p" style="flex:${p/t}"></i><i class="c" style="flex:${c/t}"></i><i class="f" style="flex:${f/t}"></i></div>`; }
@@ -4712,10 +4721,9 @@ function recEditor(r, msg){
   const FV=!!R.isFav, KN=!!R.isKan;
   modal(`<h3>${KN?(R.id?"Kantinen-Gericht":"Neues Kantinen-Gericht"):FV?(R.id?"Favorit bearbeiten":"Neuer Favorit"):(R.id?"Rezept bearbeiten":"Neues Rezept")}</h3>
     ${FV?favSeg("ing", R.id):""}
-    ${KN&&R.ph?`<div class="fe-phrow"><button class="fe-ph" data-act="fePhoto" data-ph="${esc(R.ph)}">${svgIc("camera")}Foto ansehen</button></div>`:""}
     ${msg?`<p class="nu-hint ${/fehl|nicht/.test(msg)?"warn":""}">${esc(msg)}</p>`:""}
     ${!R.id && !FV && !KN && window.gymArcRecipe && !L.length && !(R.ingredients||"").trim() ? `<div class="re-imp"><input id="re_url" type="url" inputmode="url" placeholder="Rezept-Link einfügen" autocomplete="off" enterkeyhint="go"><button class="m-btn" data-act="recImport">Importieren</button></div>`:""}
-    <label class="nu-f" style="margin-bottom:12px"><span>Name</span><div><input id="re_name" value="${esc(R.name)}" placeholder="${KN?"z. B. Gebratener Leberkäse mit Kartoffelspalten":FV?"z. B. Kaffee mit Milch (Arbeit)":"z. B. Chili con Carne"}" style="font-size:18px"></div></label>
+    <div class="fe-nmrow"><label class="nu-f" style="margin-bottom:12px"><span>Name</span><div><input id="re_name" value="${esc(R.name)}" placeholder="${KN?"z. B. Gebratener Leberkäse mit Kartoffelspalten":FV?"z. B. Kaffee mit Milch (Arbeit)":"z. B. Chili con Carne"}" style="font-size:18px"></div></label>${KN?phThumb(R.ph):""}</div>
     ${recLabBox(R)}
     ${(R.ingredients||"").trim()?`<label class="nu-f fd-q" style="margin-bottom:8px"><span>${legacy?"Zutaten werden im BLS zugeordnet …":"Noch nicht zugeordnet – nicht eingerechnet"}</span><div><textarea id="re_ing" rows="${legacy?4:2}">${esc(R.ingredients)}</textarea></div></label>
       ${legacy?"":`<button class="m-btn" data-act="recConvert" style="margin:0 0 10px">Im BLS zuordnen</button>`}`:""}
@@ -5887,8 +5895,7 @@ function foodEditor(it, meal, idx, msg){
     ${msg?`<p class="nu-hint ${/übernommen|^Offizielle|^Kantinenbehälter/.test(msg)?"":"warn"}">${esc(msg)}</p>`:""}
     ${it.verified?`<div class="fd-ok">✓ Geprüfte Herstellerangaben</div>`:""}
     ${it.parts && !it.comp?`<p>${esc(it.parts)}</p>`:""}
-    ${it.ph?`<div class="fe-phrow"><button class="fe-ph" data-act="fePhoto" data-ph="${esc(it.ph)}">${svgIc("camera")}Foto ansehen</button></div>`:""}
-    <label class="nu-f" style="margin-bottom:10px"><span>Name</span><div><input id="fe_name" value="${esc(it.name||"")}" style="font-size:18px"></div></label>
+    <div class="fe-nmrow"><label class="nu-f" style="margin-bottom:10px"><span>Name</span><div><input id="fe_name" value="${esc(it.name||"")}" style="font-size:18px"></div></label>${phThumb(it.ph)}</div>
     ${it.comp ? compBox(it) : amtBox(it)}
     ${it.comp?`<div class="re-sum" id="feSum">${sumRow("Nährwerte", it)}</div>`:""}
     <div class="nu-grid" ${it.comp?'style="display:none"':""}>${f("kcal","Kalorien","kcal")}${f("p","Eiweiß","g")}${f("c","Kohlenhydrate","g")}${f("f","Fett","g")}</div>

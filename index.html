@@ -9,6 +9,18 @@
 <script>/* Eigenständige Version (GitHub Pages): Supabase statt Artifact-Speicher. Im Artifact passiert hier nichts. */
 (function(){ var h=location.hostname; if(/\.github\.io$/.test(h) || h==="localhost" || h==="127.0.0.1") document.write('<script src="config.js"><\/script><script src="standalone.js"><\/script>'); })();</script>
 <script>
+/* Leistung: Datums-/Zahlenformatierung mit zwischengespeicherten Intl-Formatierern (toLocale…String baut sonst bei jedem Aufruf neu auf – im Verlauf ~0,3 ms je Aufruf) */
+(function(){ try{
+  const C={}, get=(k,mk)=>C[k]||(C[k]=mk());
+  const has=o=>o&&["weekday","era","year","month","day","hour","minute","second","dayPeriod","timeStyle","dateStyle"].some(k=>o[k]!=null);
+  const D=Date.prototype, N=Number.prototype, dS=D.toLocaleDateString, tS=D.toLocaleTimeString, nS=N.toLocaleString;
+  D.toLocaleDateString=function(l,o){ if(l!=="de-DE"||isNaN(this)||(o&&!has(o))) return dS.call(this,l,o); const oo=o||{year:"numeric",month:"numeric",day:"numeric"};
+    return get("d"+JSON.stringify(oo),()=>new Intl.DateTimeFormat(l,oo)).format(this); };
+  D.toLocaleTimeString=function(l,o){ if(l!=="de-DE"||isNaN(this)||!has(o)) return tS.call(this,l,o); return get("t"+JSON.stringify(o),()=>new Intl.DateTimeFormat(l,o)).format(this); };
+  N.toLocaleString=function(l,o){ if(l!=="de-DE") return nS.call(this,l,o); return get("n"+JSON.stringify(o||{}),()=>new Intl.NumberFormat(l,o)).format(this); };
+}catch(_){} })();
+</script>
+<script>
 const THEME_ACC={blau:["Blau","#1E7BFF","#E3EEFF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
 /* Farben des App-Symbols je Akzentfarbe (Startbildschirm + Startanimation) */
@@ -1973,7 +1985,7 @@ async function initCloud(){
         else { const remoteNewer=(data.upd||0) >= (loc.upd||0); const m = remoteNewer ? nutriMerge(data, loc) : nutriMerge(loc, data);
           S.nutri=m; changed=true; if(!remoteNewer || !nutriSame(m, data)){ m.upd=Math.max(Date.now(), (data.upd||0)+1); cloudSet("nutri", m); } }
         nutriSeenSet(S.nutri); }
-      else if(d.id==="body"){ const loc=new Map((S.body||[]).map(x=>[x.d,x])); (data.entries||[]).forEach(x=>{ if(!loc.has(x.d)) loc.set(x.d,x); }); const merged=[...loc.values()]; if(merged.length!==(S.body||[]).length){ S.body=merged; changed=true; } if(merged.length!==(data.entries||[]).length) cloudSet("body", {entries:merged}); }
+      else if(d.id==="body"){ const loc=new Map((S.body||[]).map(x=>[x.d,x])); (data.entries||[]).forEach(x=>{ if(!loc.has(x.d)) loc.set(x.d,x); }); const merged=[...loc.values()]; if(merged.length!==(S.body||[]).length){ S.body=merged; changed=true; } const sig=l=>JSON.stringify([...l].sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0).map(x=>[x.d,x.kg])); if(sig(merged)!==sig(data.entries||[])) cloudSet("body", {entries:merged}); }
       else if(d.id.startsWith("w") && (S.deleted||[]).includes(data.id)){ d.id && userCol().doc(d.id).delete().catch(()=>{}); }
       else if(d.id.startsWith("w") && !known.has(data.id)){ S.history.push(data); known.add(data.id); changed=true; }
       else if(d.id.startsWith("w") && (data.edited||0)>0){ const i=S.history.findIndex(x=>x.id===data.id); if(i>=0 && (data.edited||0)>(S.history[i].edited||0)){ S.history[i]=data; delete PR_CACHE[data.id]; changed=true; } }
@@ -1994,7 +2006,15 @@ async function initCloud(){
     nutriLive();
     CLOUD_LOADED=true; STD_OK=true; try{ const k0=todayKey(); const had=!!(S.food&&S.food[k0]&&S.food[k0]._std); foodDay(k0); if(!had && UI.tab==="nutrition") keepScrollHome(renderHome); }catch(_){ }
     dayLive();
-  }catch(e){ DB=null; STD_OK=true; CLOUD_LOADED=true; }
+  }catch(e){ DB=null; STD_OK=true; CLOUD_LOADED=true; cloudRetry(); }
+}
+/* Start ohne Netz (z. B. schwacher Empfang im Gym): Verbindung später erneut aufbauen statt bis zum Neustart offline zu bleiben */
+function cloudRetry(){
+  if(cloudRetry.on) return; cloudRetry.on=true;
+  const go=()=>{ if(!cloudRetry.on) return; cloudRetry.on=false; clearTimeout(cloudRetry.t); window.removeEventListener("online", soon); document.removeEventListener("visibilitychange", vis); if(!DB) initCloud(); };
+  const soon=()=>{ clearTimeout(cloudRetry.t); cloudRetry.t=setTimeout(go, 1000); };
+  const vis=()=>{ if(!document.hidden && navigator.onLine) soon(); };
+  cloudRetry.t=setTimeout(go, 30000); window.addEventListener("online", soon); document.addEventListener("visibilitychange", vis);
 }
 /* Ernährungs-Sync: Listen (Rezepte, Favoriten, Einkauf) werden pro Eintrag zusammengeführt statt komplett überschrieben.
    Gelöschte Einträge merken wir uns als „del“, damit sie nicht vom anderen Gerät zurückkommen. */
@@ -2071,10 +2091,14 @@ async function flushActive(){
   try{
     if(S.active) await userCol().doc("active").set({session:S.active});
     else await userCol().doc("active").delete();
-  }catch(e){}
+  }catch(e){
+    // offline/Fehler: nicht verwerfen – erneut versuchen (spätestens nach 20 s oder sobald wieder online)
+    activeDirty=true; activeWriting=false; clearTimeout(activeTimer); activeTimer=setTimeout(flushActive, 20000); return;
+  }
   activeWriting=false;
   if(activeDirty) flushActive();
 }
+window.addEventListener("online", ()=>{ if(activeDirty){ clearTimeout(activeTimer); activeTimer=setTimeout(flushActive, 800); } });
 function persist(){ if(S.active) S.active.updated = Date.now(); saveLocal(); queueActive(); }
 
 /* ================= Helpers ================= */
@@ -2282,7 +2306,7 @@ function resumeTimer(){
   const left=restLeft(), on=left!=null && left>0;
   const html = on ? `<i>Satzpause</i><em>${fmtTime(Math.ceil(left))}</em>` : `<span>Fortsetzen</span>`;
   if(box._h!==html){ box.innerHTML=html; box._h=html; }
-  if(bar){ const tot=(S.active&&S.active.restTotal)||S.settings.rest||1; bar.style.transform = `scaleX(${on ? Math.max(0,Math.min(1, left/tot)) : 0})`; }
+  if(bar){ const tot=(S.active&&S.active.restTotal)||S.settings.rest||1; const tf=`scaleX(${on ? Math.round(Math.max(0,Math.min(1, left/tot))*1000)/1000 : 0})`; if(bar.style.transform!==tf) bar.style.transform = tf; }
 }
 /* Satzpause auch in der großen Trainingskarte anzeigen */
 function heroRest(){ const g=document.querySelector(".hw-go"); if(!g) return;
@@ -3293,7 +3317,7 @@ function tick(){
   try{ pillSync(); }catch(_){}
   if(S.active){
     const el = fmtTime((Date.now()-S.active.start)/1000);
-    document.querySelectorAll("[data-elapsed]").forEach(n=>n.textContent=el);
+    document.querySelectorAll("[data-elapsed]").forEach(n=>{ if(n.textContent!==el) n.textContent=el; });
     resumeTimer(); tick.n=(tick.n||0)+1; if(tick.n%15===1){ document.querySelectorAll("[data-eta]").forEach(n=>{ n.textContent=etaText(); }); }
     const left = restLeft();
     if(left!=null && left<=0 && !alerted){ alerted=true; beep(); restDoneFlash(); }

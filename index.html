@@ -7133,7 +7133,19 @@ document.addEventListener("keydown", ev=>{ const t=ev.target; if(ev.key==="Enter
 // Zutatennamen: beim Antippen alles markieren -> direkt übertippen
 document.addEventListener("focusin", ev=>{ const t=ev.target; if(t && t.classList && t.classList.contains("cp-n")) setTimeout(()=>{ try{ t.setSelectionRange(0, t.value.length); }catch(_){ } }, 30); });
 document.addEventListener("focusin", ev=>{ const t=ev.target; if(kpOk(t)) kpShow(t); });
-document.addEventListener("pointerdown", ev=>{ if(!KP.inp) return; const t=ev.target; if(t.closest && (t.closest("#kp") || kpOk(t))) return;
+/* Zahlenfeld oder dessen Beschriftung (z. B. das „g“) angetippt → zugehöriges Feld */
+const kpTarget = t => { if(!t || !t.closest) return null; if(kpOk(t)) return t; const l=t.closest("label"); const i=l && l.querySelector("input[data-kpmode]"); return i && kpOk(i) ? i : null; };
+/* Antippen eines Zahlenfelds selbst übernehmen: Fokus ohne iOS-Eigenscrollen, kein „Einsetzen/Auswählen“-Menü,
+   Ziffernfeld bleibt offen (vorher: Seite sprang, Ziffernfeld klappte kurz zu und wieder auf) */
+let kpTouch=null;
+document.addEventListener("touchstart", ev=>{ const i=kpTarget(ev.target); const p=ev.touches[0];
+  kpTouch = (i && i.dataset.kpmode!=="text" && ev.touches.length===1 && p) ? {i, x:p.clientX, y:p.clientY, m:false} : null; }, {passive:true, capture:true});
+document.addEventListener("touchmove", ev=>{ const p=ev.touches[0]; if(kpTouch && p && Math.hypot(p.clientX-kpTouch.x, p.clientY-kpTouch.y)>8) kpTouch.m=true; }, {passive:true, capture:true});
+document.addEventListener("touchend", ev=>{ const k=kpTouch; kpTouch=null; if(!k || k.m || !k.i.isConnected || k.i.disabled) return;
+  ev.preventDefault();
+  if(document.activeElement!==k.i) k.i.focus({preventScroll:true});
+  else if(!KP.el || !KP.el.classList.contains("open") || KP.inp!==k.i) kpShow(k.i); }, {passive:false, capture:true});
+document.addEventListener("pointerdown", ev=>{ if(!KP.inp) return; const t=ev.target; if(t.closest && (t.closest("#kp") || kpTarget(t))) return;
   const inp=KP.inp; kpHide(false); inp.blur(); inp.dispatchEvent(new Event("change",{bubbles:true})); }, true);
 
 // Sheet per Wischen nach unten schließen (am Griff/Kopf)

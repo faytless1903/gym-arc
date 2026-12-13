@@ -1468,6 +1468,7 @@ body.kp-open .modal{padding-bottom:calc(var(--kp-h,250px) + 10px)}
 body.kp-open .modal-box{max-height:calc(100dvh - var(--kp-h,250px) - 24px - var(--safe-t))}
 body.kp-open .home{padding-bottom:calc(var(--safe-b) + 320px)}
 body.kp-open .dock{display:none!important}
+#gpinA::placeholder,#gpinB::placeholder{letter-spacing:normal}
 .toast.pr{background:var(--accent-fill);color:#fff;white-space:normal;text-align:center;border-radius:18px;font-size:15px;line-height:1.35;padding:12px 18px;width:max-content;max-width:calc(100% - 32px)}
 /* Bestwert-Hinweis unten statt oben: iOS übernimmt sonst die Farbe eines breiten Elements oben dauerhaft in die Statusleiste */
 .toast.pr{top:auto;bottom:calc(var(--safe-b) + 84px);transform:translate(-50%,calc(100% + var(--safe-b) + 100px))}
@@ -1910,7 +1911,13 @@ const LS_KEY = "pp-trainer-v1" + (window.GA_LS_SUFFIX||"");   // eigene Ablage j
 let S = { history:[], active:null, settings:{rest:180}, deleted:[], body:[] };
 try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const p = JSON.parse(raw); S = Object.assign(S,p); S.settings = Object.assign({rest:180}, p.settings||{}); } }catch(e){}
 if(!S.mode) S.mode = (S.history.length || (S.imported && S.imported.all)) ? "owner" : "pending";
-function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+// Speichern bündeln: Tippen im Ziffernfeld, Satz abhaken, Trainingsstart rufen saveLocal mehrfach kurz hintereinander auf –
+// der ganze Zustand (~160 KB) wird dann nur einmal serialisiert. Beim Verlassen/Ausblenden sofort schreiben.
+let slT=null;
+function saveLocalNow(){ if(slT){ clearTimeout(slT); slT=null; } try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function saveLocal(){ if(!slT) slT=setTimeout(saveLocalNow, 300); }
+addEventListener("pagehide", ()=>{ if(slT) saveLocalNow(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && slT) saveLocalNow(); });
 
 /* --- Cloud sync (privat pro Nutzer) --- */
 let DB=null, UID=null, activeTimer=null, activeWriting=false, activeDirty=false;
@@ -2099,7 +2106,7 @@ async function flushActive(){
   if(activeDirty) flushActive();
 }
 window.addEventListener("online", ()=>{ if(activeDirty){ clearTimeout(activeTimer); activeTimer=setTimeout(flushActive, 800); } });
-function persist(){ if(S.active) S.active.updated = Date.now(); saveLocal(); queueActive(); }
+function persist(){ if(S.active) S.active.updated = Date.now(); saveLocal(); queueActive(); }   // saveLocal bündelt selbst (300 ms)
 
 /* ================= Helpers ================= */
 const $ = id => document.getElementById(id);
@@ -2285,7 +2292,9 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
 function homeFitCheck(){ const h=document.querySelector(".home.fit"); if(!h || UI.tab!=="train") return;
   // tatsächliches Inhaltsende statt scrollHeight (das enthält den großen Abstand für Tableiste/Laufend-Leiste)
   const kids=[...h.children].filter(e=>e.offsetParent!==null); if(!kids.length) return;
-  const bottom=Math.max(...kids.map(e=>e.getBoundingClientRect().bottom)) + (document.body.classList.contains("noscroll")?0:window.scrollY);
+  // Layout-Position (offsetTop) statt getBoundingClientRect: bleibt richtig, auch wenn #home gerade zurücktritt (scale) oder die Seite gesperrt ist (plock, top:-y)
+  const docBottom=e=>{ let y=0, n=e; while(n && n!==document.body){ y+=n.offsetTop; n=n.offsetParent; } return y+e.offsetHeight; };
+  const bottom=Math.max(...kids.map(docBottom));
   const tb=document.querySelector(".tabbar"), rs=$("resume");
   let avail=window.innerHeight - (tb?tb.offsetHeight:0) - 8;
   if(rs && rs.offsetParent!==null && getComputedStyle(rs).display!=="none") avail -= rs.offsetHeight + 8;
@@ -2547,7 +2556,9 @@ function histEditSave(id){
     const v=num(el.value); if(k==="reps"){ s.reps = v>0 ? Math.round(v) : 0; } else s.kg = v==null||v===""? 0 : Math.max(0, +v); });
   // Bewertung neu berechnen (gegen die Trainings davor)
   try{ const w=W(h.workoutId); if(w){ const i=S.history.indexOf(h); S.history.splice(i,1);
-    const a={workoutId:h.workoutId, ex:{}}; w.exercises.forEach(e=>{ const he=h.exercises.find(x=>x.exId===e.id); a.ex[e.id]={sets:(he?he.sets.filter(s=>!s.warm):[]).map(s=>({done:true, kg:s.kg, reps:s.reps}))}; });
+    // gewählte Variante (z. B. Latzug Untergriff) wie im Training berücksichtigen, sonst zählt die Übung als nicht gemacht
+    const pick={}; w.exercises.forEach(e=>{ if(e.alt && h.exercises.some(x=>x.exId===e.alt)) pick[e.id]=1; });
+    const a={workoutId:h.workoutId, pick, ex:{}}; applyPick(w, pick).exercises.forEach(e=>{ const he=h.exercises.find(x=>x.exId===e.id); a.ex[e.id]={sets:(he?he.sets.filter(s=>!s.warm):[]).map(s=>({done:true, kg:s.kg, reps:s.reps}))}; });
     try{ const sc=scoreSession(a); if(sc) h.score=sc; }finally{ S.history.splice(i,0,h); } } }catch(_){}
   try{ kpHide(false); }catch(_){} h.edited=Date.now(); delete PR_CACHE[h.id];
   persist(); pushHistory(h); UI.histEdit=null; histRerender(h.id); try{ bgRender(); }catch(_){} toast("Training gespeichert");
@@ -3225,7 +3236,7 @@ function startRest(sec){
 function stopRest(){ if(!S.active) return; S.active.restEnd=null; persist(); updateFab(); renderTimerPanel(); }
 function adjustRest(d){
   if(!S.active) return;
-  if(!S.active.restEnd || S.active.restEnd<Date.now()){ startRest(Math.max(15,d>0?d:curRest())); return; }
+  if(!S.active.restEnd || S.active.restEnd<Date.now()){ if(d>0) startRest(Math.max(15,d)); return; }   // −15 s bei gestoppter/abgelaufener Pause: nichts tun (vorher startete eine volle neue Pause)
   S.active.restEnd += d*1000; S.active.restTotal = Math.max(15,(S.active.restTotal||S.settings.rest)+d);
   if(S.active.restEnd<=Date.now()) S.active.restEnd=null;
   persist(); tick();
@@ -3268,7 +3279,7 @@ function renderTimerPanel(){
     <div class="grab" style="margin-top:0"></div>
     <div class="ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="100" stroke="var(--tile)" stroke-width="10" fill="none"/>
       <circle id="ringArc" cx="115" cy="115" r="100" stroke="${running?"var(--accent)":"var(--ink)"}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>
-      <div class="big"><b id="ringTxt">${running?fmtTime(Math.ceil(left)):(left!=null?"0:00":fmtTime(curRest()))}</b><span>${running?"Satzpause":(left!=null?"Pause vorbei":"Pausentimer")}</span></div></div>
+      <div class="big"><b id="ringTxt" data-state="${running?"run":"idle"}">${running?fmtTime(Math.ceil(left)):(left!=null?"0:00":fmtTime(curRest()))}</b><span>${running?"Satzpause":(left!=null?"Pause vorbei":"Pausentimer")}</span></div></div>
     <div class="t-row"><button data-act="rest" data-d="-15">−15 s</button>${running?`<button class="pri" data-act="restStop">Überspringen</button>`:`<button class="pri" data-act="restStart">Starten</button>`}<button data-act="rest" data-d="15">+15 s</button></div>
     <div class="note" style="margin-top:18px">${curEx()?`Pausenzeit für ${esc(curEx().name)}`:"Standard-Pausenzeit"}</div>
     <div class="presets">${[60,90,120,150,180].map(s=>`<button class="${curRest()===s?"on":""}" data-act="restDefault" data-s="${s}">${fmtTime(s)}</button>`).join("")}</div>`;
@@ -4099,20 +4110,26 @@ function repCurve(ms){
   if(x<.56) return 1;                 // Pause oben
   return 1-ease((x-.56)/.44);         // runter (exzentrisch, ~1,4 s)
 }
-let libAnim=null;
+let libAnim=null, libIO=null;
 function startLibAnim(id, muscle){
   stopLibAnim();
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const t0=performance.now(); let last=0;
+  const t0=performance.now(); let last=0, vis=true, cur=null;
+  // nur animieren, solange die Figur sichtbar ist – beim Runterscrollen im Fenster pausieren (spart ~30 Neuaufbauten/s samt Malen)
+  const watch=el=>{ cur=el; vis=true; if(!window.IntersectionObserver) return;
+    if(!libIO) libIO=new IntersectionObserver(es=>{ vis=es[es.length-1].isIntersecting; if(vis && !libAnim) libAnim=requestAnimationFrame(loop); });
+    libIO.disconnect(); libIO.observe(el); };
   const loop=ts=>{
     const el=document.getElementById("libHero");
-    if(!el || !$("modal").classList.contains("open")){ libAnim=null; return; }
+    if(!el || !$("modal").classList.contains("open")){ stopLibAnim(); return; }
+    if(el!==cur) watch(el);
+    if(!vis){ libAnim=null; return; }   // weiter geht's per IntersectionObserver
     if(ts-last>30){ last=ts; el.innerHTML = figHuman(id, reduce?1:repCurve(ts-t0), muscle); }
     libAnim=requestAnimationFrame(loop);
   };
   libAnim=requestAnimationFrame(loop);
 }
-function stopLibAnim(){ if(libAnim) cancelAnimationFrame(libAnim); libAnim=null; }
+function stopLibAnim(){ if(libAnim) cancelAnimationFrame(libAnim); if(libIO) libIO.disconnect(); libAnim=null; libIO=null; }
 
 /* ================= Ernährung ================= */
 const NU_ACT = [   // Faktoren gelten für 4× Krafttraining pro Woche; je Trainingstag mehr/weniger ±0,03 (≈ 300–400 kcal pro Einheit über die Woche verteilt)
@@ -4681,17 +4698,20 @@ function mealOpen(m){
 function favList(){ const n=NU(); n.favs=n.favs||[]; return n.favs; }
 function recList(){ const n=NU(); n.recipes=n.recipes||[]; return n.recipes; }
 function kanList(){ const n=NU(); n.canteen=n.canteen||[]; return n.canteen; }
+/* Bestandteile eines Kantinengerichts nur verwenden, wenn sie das ganze Gericht abbilden (geschätzte Teile ohne BLS-Werte wurden früher weggelassen → Summe zu klein) */
+const kanLabOk = g => !!(g && g.lab && g.lab.length && g.lab.every(c=>c.k100) && Math.abs(compSum(g.lab).kcal-Math.round(+g.kcal||0))<=1);
+const kanLabFrom = comp => (comp && comp.length && comp.every(c=>c.k100)) ? comp.map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})})) : null;
 function kanAdd(id){ const g=kanList().find(x=>x.id===id); if(!g) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
-  d[foodMeal].push({...pickVals(g), ...(g.lab&&g.lab.length?{comp:g.lab.map(c=>({...c, k100:{...c.k100}}))}:{}), kantine:g.id, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(g.name+" eingetragen");
+  d[foodMeal].push({...pickVals(g), ...(kanLabOk(g)?{comp:g.lab.map(c=>({...c, k100:{...c.k100}}))}:{}), kantine:g.id, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(g.name+" eingetragen");
   if(UI.mealOpen===foodMeal) mealOpen(foodMeal); }
 function kanUpsert(it){ const L=kanList(); const nm=String(it.name||"Kantinen-Gericht").slice(0,60); const ex=L.find(x=>(x.name||"").toLowerCase()===nm.toLowerCase());
-  const val={name:nm, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:String(it.parts||"").slice(0,200), ...(it.comp&&it.comp.length?{lab:it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})}))}:{}), ...(it.ph?{ph:it.ph}:{})};
-  let id; if(ex){ Object.assign(ex, val); id=ex.id; } else { id="kn"+Date.now().toString(36); L.unshift({id, ...val}); } saveNutri(); return {neu:!ex, id}; }
+  const val={name:nm, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:String(it.parts||"").slice(0,200), ...(kanLabFrom(it.comp)?{lab:kanLabFrom(it.comp)}:{}), ...(it.ph?{ph:it.ph}:{})};
+  let id; if(ex){ if(!val.lab) delete ex.lab; Object.assign(ex, val); id=ex.id; } else { id="kn"+Date.now().toString(36); L.unshift({id, ...val}); } saveNutri(); return {neu:!ex, id}; }
 function kanFromFood(){ const e=UI.foodEdit; if(!e) return; const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
   const it={...e.it, name:g("name").trim()||e.it.name||"Kantinen-Gericht", kcal:num(g("kcal"))||e.it.kcal||0, p:num(g("p"))||e.it.p||0, c:num(g("c"))||e.it.c||0, f:num(g("f"))||e.it.f||0};
   const L=kanList(); const ex=L.find(x=>(x.name||"").toLowerCase()===it.name.toLowerCase());
-  const val={name:it.name.slice(0,60), kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200), ...(it.comp&&it.comp.length?{lab:it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})}))}:{})};
-  if(ex) Object.assign(ex, val); else L.unshift({id:"kn"+Date.now().toString(36), ...val});
+  const val={name:it.name.slice(0,60), kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200), ...(kanLabFrom(it.comp)?{lab:kanLabFrom(it.comp)}:{})};
+  if(ex){ if(!val.lab) delete ex.lab; Object.assign(ex, val); } else L.unshift({id:"kn"+Date.now().toString(36), ...val});
   saveNutri(); e.it={...e.it, ...it}; foodEditor(e.it, e.meal, e.idx); toast(it.name+" unter Kantine gespeichert"); }
 const pickVals = it => ({name:it.name, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:it.parts||""});
 function isFav(it){ return favList().some(f=>f.name===it.name); }
@@ -5877,6 +5897,8 @@ function cpRecalc(){ const e=UI.foodEdit; if(!e || !e.it.comp) return; const it=
   const t=compSum(it.comp); ["kcal","p","c","f"].forEach(k=>{ const el=$("fe_"+k); if(el) el.value=t[k]; it[k]=t[k]; }); { const sm=$("feSum"); if(sm) sm.innerHTML=sumRow("Nährwerte", t); }
   const tt=$("feTot"); if(tt) tt.textContent=Math.round(t.kcal+sumSides(it.sides).kcal)+" kcal"; }
 document.addEventListener("input", ev=>{ if(/^fe_cg_\d+$/.test(ev.target.id)) cpRecalc(); });
+// Gramm-Feld leer verlassen (z. B. erst ⌫ getippt) → wieder den gültigen Wert anzeigen, sonst steht „ g“ neben alten kcal
+document.addEventListener("focusout", ev=>{ const m=/^fe_cg_(\d+)$/.exec(ev.target.id||""); if(!m || num(ev.target.value)!=null) return; const e=UI.foodEdit, c=e && e.it.comp && e.it.comp[+m[1]]; if(c) ev.target.value=r1(c.g); });
 function amtBox(it){
   const fmt=x=>String(+x.toFixed(2)).replace(".",",");
   // Eigene Menge: leeres Kästchen direkt neben den Vorgaben, gleich groß wie die Buttons
@@ -5935,7 +5957,7 @@ function kanSyncItem(it){
   if(it.kanAuto && it.kantine){ const kg=kanList().find(x=>x.id===it.kantine);
     if(kg){ const nm=String(it.name).slice(0,60); const dup=kanList().find(x=>x!==kg && (x.name||"").toLowerCase()===nm.toLowerCase());
       if(!dup) kg.name=nm; if(it.ph) kg.ph=it.ph; Object.assign(kg, {kcal:Math.round(it.kcal), p:Math.round(it.p), c:Math.round(it.c), f:Math.round(it.f), parts:String(it.parts||"").slice(0,200)});
-      if(it.comp&&it.comp.length) kg.lab=it.comp.filter(c=>c.k100).map(c=>({name:c.name, g:c.g, k100:{...c.k100}, ...(c.bn?{bn:c.bn}:{})})); else delete kg.lab;
+      const lab=kanLabFrom(it.comp); if(lab) kg.lab=lab; else delete kg.lab;
       saveNutri(); } }
 }
 function foodSave(){
@@ -6444,7 +6466,9 @@ function mUnlock(){ document.body.classList.remove("m-lock"); }
   const canScroll=(el,dy)=>{ for(let n=el; n && n!==document.body; n=n.parentElement){ if(!(n instanceof Element)) continue; const cs=getComputedStyle(n);
       if(/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight>n.clientHeight+1){ if(dy<0 && n.scrollTop+n.clientHeight<n.scrollHeight-1) return true; if(dy>0 && n.scrollTop>0) return true; }
       if(n.id==="modalbox") break; } return false; };
-  document.addEventListener("touchstart", e=>{ sy=e.touches[0]?e.touches[0].clientY:0; }, {passive:true});
+  document.addEventListener("touchstart", e=>{ sy=e.touches[0]?e.touches[0].clientY:0;
+    // Fenster schon zu (Sperre läuft nur noch ~470 ms nach): neue Geste nicht mehr blockieren
+    if(document.body.classList.contains("m-lock") && !$("modal").classList.contains("open")){ clearTimeout(modal.t); mUnlock(); } }, {passive:true});
   document.addEventListener("touchmove", e=>{ if(!document.body.classList.contains("m-lock")) return; const box=$("modalbox"); const t=e.target;
     const dy=(e.touches[0]?e.touches[0].clientY:0)-sy; if(box && box.contains(t) && canScroll(t,dy)) return; if(e.cancelable) e.preventDefault(); }, {passive:false});
   document.addEventListener("wheel", e=>{ if(!document.body.classList.contains("m-lock")) return; const box=$("modalbox"); if(box && box.contains(e.target) && canScroll(e.target,-e.deltaY)) return; e.preventDefault(); }, {passive:false});
@@ -6616,6 +6640,8 @@ document.addEventListener("pointerdown", ev=>{
 document.addEventListener("pointerout", ev=>{ if(holdB && ev.target.closest("[data-hold]")===holdB && !holdB.contains(ev.relatedTarget)) holdCancel(); });
 
 /* ================= Events ================= */
+// Klick nach Ziehen/langem Drücken schon in der Capture-Phase schlucken – sonst trifft er das gerade geöffnete Fenster (#modal-Hintergrund → sofort wieder zu)
+document.addEventListener("click", ev=>{ if(suppressClick){ ev.preventDefault(); ev.stopPropagation(); } }, true);
 document.addEventListener("click", ev=>{
   if(suppressClick){ ev.preventDefault(); ev.stopPropagation(); return; }
   const b = ev.target.closest("[data-act]"); if(!b) return;
@@ -6845,7 +6871,7 @@ document.addEventListener("click", ev=>{
     case "kanAdd": kanAdd(b.dataset.id); break;
     case "kanSave": kanFromFood(); break;
     case "kanEdit": { const g=b.dataset.id && kanList().find(x=>x.id===b.dataset.id);
-      recEditor(g ? {...g, isKan:true, ingredients:"", servings:1, lab:(g.lab||[])} : {id:null, isKan:true, name:"", ingredients:"", servings:1, kcal:0, p:0, c:0, f:0, lab:[]}); break; }
+      recEditor(g ? {...g, isKan:true, ingredients:"", servings:1, lab:(kanLabOk(g)?g.lab:[])} : {id:null, isKan:true, name:"", ingredients:"", servings:1, kcal:0, p:0, c:0, f:0, lab:[]}); break; }
     case "recFav": { const id=b.dataset.id, r=recList().find(x=>x.id===id); if(!r) break; const L=favList(); const i=L.findIndex(f=>f.recipe===id);
       if(i>=0){ L.splice(i,1); toast(r.name+" aus Favoriten entfernt"); } else { L.unshift({id:"fv"+Date.now().toString(36), name:r.name, recipe:r.id, kcal:perP(r,"kcal"), p:perP(r,"p"), c:perP(r,"c"), f:perP(r,"f")}); toast(r.name+" zu Favoriten hinzugefügt"); }
       saveNutri(); recView(id); keepScrollHome(renderHome); break; }
@@ -6884,7 +6910,7 @@ document.addEventListener("click", ev=>{
     case "shopOpen": shopModal(); break;
     case "shopAdd": shopAdd(b.dataset.id, +b.dataset.x||1); break;
     case "shopTog": { const it=shopList().find(x=>x.id===b.dataset.id); if(it){ it.done=!it.done; saveNutri(); if(UI.tab==="shop" && !$("modal").classList.contains("open")){ if(it.done && b.closest(".sx-list") && !b.closest(".sx-cart")){ b.classList.add("done","out"); b.style.height=b.offsetHeight+"px"; requestAnimationFrame(()=>b.classList.add("go")); setTimeout(()=>keepScrollHome(renderHome),320); } else keepScrollHome(renderHome); break; } b.classList.toggle("done", it.done); const sm=document.querySelector(".shop-m .sh-sum"); if(sm){ const L=shopList(), o=L.filter(x=>!x.done).length; sm.textContent=`${o} offen${L.length-o?` · ${L.length-o} erledigt`:""}`; } } break; }
-    case "shopNew": { const el=$("shopIn"); const v=el&&el.value.trim(); if(!v){ shopPicker(); break; } shopList().push({id:"s"+Date.now().toString(36), text:v, src:"Eigene Einträge", done:false}); saveNutri(); shopModal(); break; }
+    case "shopNew": { const el=$("shopIn"); const v=el&&el.value.trim(); if(!v){ shopPicker(); break; } const kb=document.activeElement===el; shopList().push({id:"s"+Date.now().toString(36), text:v, src:"Eigene Einträge", done:false}); saveNutri(); shopModal(); if(kb){ const n=$("shopIn"); if(n) n.focus({preventScroll:true}); } break; }   // per Eingabetaste: Feld bleibt fokussiert -> Tastatur bleibt offen für den nächsten Artikel
     case "shopShare": shopShare(); break;
     case "shopPick": shopPicker(b.dataset.c); break;
     case "shopSelTog": { const s=UI.shopSel; if(!s) break; const i=+b.dataset.i; s.on[i]=!s.on[i]; shopPicker("r:"+s.id); break; }
@@ -7004,7 +7030,11 @@ document.addEventListener("input", ev=>{
 document.addEventListener("focusin", ev=>{ const t=ev.target; if(!(t.dataset && t.dataset.in) || KP.refocus || t.dataset.prev!==undefined) return;
   t.dataset.prev=t.value; t.dataset.ph=t.placeholder; if(t.value!==""){ t.placeholder=t.value; t.value=""; } });
 document.addEventListener("focusout", ev=>{ const t=ev.target; if(!(t.dataset && t.dataset.in) || t.dataset.prev===undefined || (KP.inp===t && !ev.relatedTarget)) return;
-  if(t.value==="") t.value=t.dataset.prev; t.placeholder=t.dataset.ph||""; delete t.dataset.prev; delete t.dataset.ph; });
+  if(t.value===""){ t.value=t.dataset.prev;
+    // ⌫ hatte den Wert im Zustand schon gelöscht (s.kg/s.reps = null) – angezeigt wird wieder der alte Wert, also auch speichern
+    try{ const id=UI.ex||UI.lastEx, x=S.active&&id&&S.active.ex[id]; const s=x&&(t.dataset.warm?(x.wu||[])[+t.dataset.i]:x.sets[+t.dataset.i]); const v=num(t.value);
+      if(s && v!=null && s[t.dataset.in]==null){ s[t.dataset.in] = t.dataset.in==="reps" ? Math.round(v) : v; persist(); } }catch(_){} }
+  t.placeholder=t.dataset.ph||""; delete t.dataset.prev; delete t.dataset.ph; });
 
 /* ================= Eigene Zahlentastatur (statt iPhone-Tastatur) ================= */
 const KP={el:null, inp:null, fresh:false};
@@ -7060,7 +7090,7 @@ function kpBuild(){
     try{ navigator.vibrate&&navigator.vibrate(5); }catch(_){}
     if(!inp.isConnected){ kpHide(false); return; }
     if(document.activeElement!==inp){ KP.refocus=true; inp.focus({preventScroll:true}); KP.refocus=false; }
-    if(/^\d$/.test(key)){ const cur=KP.fresh?"":inp.value; if(cur.replace(/\D/g,"").length>=6) return; kpSet(inp, (cur==="0"?"":cur)+key); }
+    if(/^\d$/.test(key)){ const cur=KP.fresh?"":inp.value; if(cur.replace(/\D/g,"").length>=(inp.maxLength>0?inp.maxLength:6)) return; kpSet(inp, (cur==="0"?"":cur)+key); }
     else if(key===","){ const cur=KP.fresh?"":inp.value; if(cur.includes(",")) return; kpSet(inp, (cur||"0")+","); }
     else if(key==="del"){ kpSet(inp, KP.fresh?"":inp.value.slice(0,-1)); }
     else if(key==="done") kpHide(true);
@@ -7127,7 +7157,8 @@ document.addEventListener("keydown", ev=>{ const t=ev.target; if(ev.key!=="Enter
 document.addEventListener("keydown", ev=>{ if(ev.key==="Enter" && ev.target && ev.target.id==="re_add"){ ev.preventDefault(); const t=ev.target; t.blur(); recAddIng(); } });
 // Zutatennamen wachsen auf zwei Zeilen; Enter = fertig statt Zeilenumbruch
 const cpGrow = t => { t.style.height="auto"; t.style.height=Math.min(t.scrollHeight, 44)+"px"; };
-new MutationObserver(()=>document.querySelectorAll("textarea.cp-n").forEach(t=>{ if(!t.dataset.g){ t.dataset.g=1; cpGrow(t); } })).observe(document.body,{childList:true, subtree:true});
+new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes){ if(n.nodeType!==1 || !n.querySelectorAll) continue;
+  [...(n.matches("textarea.cp-n")?[n]:[]), ...n.querySelectorAll("textarea.cp-n")].forEach(t=>{ if(!t.dataset.g){ t.dataset.g=1; cpGrow(t); } }); } }).observe(document.body,{childList:true, subtree:true});
 document.addEventListener("input", ev=>{ if(ev.target.classList && ev.target.classList.contains("cp-n")) cpGrow(ev.target); });
 document.addEventListener("keydown", ev=>{ const t=ev.target; if(ev.key==="Enter" && t.classList && t.classList.contains("cp-n")){ ev.preventDefault(); t.blur(); } });
 // Zutatennamen: beim Antippen alles markieren -> direkt übertippen
@@ -7146,14 +7177,20 @@ document.addEventListener("touchend", ev=>{ const k=kpTouch; kpTouch=null; if(!k
   if(document.activeElement!==k.i) k.i.focus({preventScroll:true});
   else if(!KP.el || !KP.el.classList.contains("open") || KP.inp!==k.i) kpShow(k.i); }, {passive:false, capture:true});
 document.addEventListener("pointerdown", ev=>{ if(!KP.inp) return; const t=ev.target; if(t.closest && (t.closest("#kp") || kpTarget(t))) return;
-  const inp=KP.inp; kpHide(false); inp.blur(); inp.dispatchEvent(new Event("change",{bubbles:true})); }, true);
+  // Ziffernfeld erst NACH dem Klick einklappen: sonst verschiebt sich das Fenster schon beim Antippen und der Tipp landet daneben (z. B. auf dem Hintergrund → Fenster zu)
+  const inp=KP.inp; let tm=0; const fin=()=>{ clearTimeout(tm); document.removeEventListener("click", onC, true); if(KP.inp===inp) kpHide(false); };
+  const onC=()=>setTimeout(fin,0); tm=setTimeout(fin,700); document.addEventListener("click", onC, true);
+  inp.blur(); inp.dispatchEvent(new Event("change",{bubbles:true})); }, true);
 
 // Sheet per Wischen nach unten schließen (am Griff/Kopf)
 function swipeClose(el, fn){
   let y0=null, dy=0;
-  el.addEventListener("touchstart", e=>{ const t=e.target; if(!t.closest(".grab,.sheet-top,.aw-head")) return; if(el.id==="histsheet" && UI.histEdit) return; /* beim Bearbeiten nicht versehentlich wegwischen */ y0=e.touches[0].clientY; dy=0; el.style.transition="none"; }, {passive:true});
+  el.addEventListener("touchstart", e=>{ y0=null; const t=e.target; const nearTop=e.touches[0].clientY-el.getBoundingClientRect().top<34;   // Griff ist nur 40×5 px – obere Kante des Blatts mitzählen
+    if(!t.closest(".grab,.sheet-top,.aw-head") && !nearTop) return; if(el.id==="histsheet" && UI.histEdit) return; /* beim Bearbeiten nicht versehentlich wegwischen */ y0=e.touches[0].clientY; dy=0; el.style.transition="none"; }, {passive:true});
   el.addEventListener("touchmove", e=>{ if(y0==null) return; dy=Math.max(0,e.touches[0].clientY-y0); el.style.transform=`translate(-50%,${dy}px)`; }, {passive:true});
   el.addEventListener("touchend", ()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; if(dy>110) fn(); y0=null; });
+  // iOS bricht Gesten ab (Kontrollzentrum, Mitteilung, App-Wechsel): Blatt zurücksetzen statt verschoben hängen zu lassen
+  el.addEventListener("touchcancel", ()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; y0=null; });
 }
 swipeClose($("preview"), closePreview);
 swipeClose($("histsheet"), closeHist);
@@ -7279,14 +7316,19 @@ initCloud();
 (function(){
   const RE=/^(\s*[−+\-]?\d[\d.,]*)\s(kg|kcal|g|min)(\s*)$/;
   const big=e=>{ try{ return parseFloat(getComputedStyle(e).fontSize)>=19; }catch(_){ return false; } };
-  function pass(root){ (root||document.body).querySelectorAll("b,em,strong,div,span").forEach(e=>{
-    if(e.closest("input,textarea,.uu,.modal-box textarea")) return; const n=e.firstChild; if(!n||n.nodeType!==3) return;
+  const SEL="b,em,strong,div,span", SVGNS="http://www.w3.org/2000/svg";
+  // billige Prüfungen (Text, Muster) zuerst – getComputedStyle/closest nur für echte Treffer
+  const one=e=>{ const n=e.firstChild; if(!n||n.nodeType!==3) return;
     if(e.childNodes.length>2) return; if(e.childNodes.length===2 && !(e.lastChild.nodeType===1 && e.lastChild.tagName==="SMALL")) return;
-    const m=n.nodeValue.match(RE); if(!m || !big(e)) return;
-    const sp=document.createElement("span"); sp.className="uu"; sp.textContent=m[2]; n.nodeValue=m[1]; n.after(sp); }); }
-  let q=false; const run=()=>{ q=false; pass(); };
-  new MutationObserver(()=>{ if(!q){ q=true; requestAnimationFrame(run); } }).observe(document.documentElement,{childList:true,subtree:true});
-  document.addEventListener("DOMContentLoaded", run);
+    const m=n.nodeValue.match(RE); if(!m) return; if(e.closest("input,textarea,.uu,.modal-box textarea") || !big(e)) return;
+    const sp=document.createElement("span"); sp.className="uu"; sp.textContent=m[2]; n.nodeValue=m[1]; n.after(sp); };
+  const scan=r=>{ if(!r || r.nodeType!==1 || r.namespaceURI===SVGNS) return; if(r.matches(SEL)) one(r); r.querySelectorAll(SEL).forEach(one); };
+  // nur neu eingefügte Teile prüfen statt bei jeder Änderung (Uhr 4×/s, Übungs-Animation ~30×/s) das ganze Dokument
+  let q=false, pend=new Set(); const run=()=>{ q=false; const s=pend; pend=new Set(); s.forEach(n=>{ if(n.isConnected) scan(n); }); };
+  new MutationObserver(ms=>{ for(const m of ms){ const t=m.target; if(t.namespaceURI===SVGNS) continue;
+      for(const n of m.addedNodes){ if(n.nodeType===1){ if(n.namespaceURI!==SVGNS) pend.add(n); } else if(n.nodeType===3 && t.nodeType===1) pend.add(t); } }
+    if(pend.size && !q){ q=true; requestAnimationFrame(run); } }).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("DOMContentLoaded", ()=>scan(document.body));
 })();
 
 /* Sichtbarer Bereich bei offener Tastatur (iOS verschiebt sonst das Fenster nach oben aus dem Bild) */
@@ -7313,7 +7355,11 @@ initCloud();
       if(!nos){ y0=st; v0=vk(); B.style.top=(-st)+"px"; B.classList.add("plock"); }
       document.documentElement.style.setProperty("--py", (st+window.innerHeight/2)+"px"); }
     B.classList.toggle("pushed", on);
-    if(!on && was){ clearTimeout(tm); if(vk()!==v0) unlock(false); else tm=setTimeout(()=>{ if(!B.classList.contains("pushed")) unlock(true); }, 480); } };
+    if(!on && was){ clearTimeout(tm); if(vk()!==v0) unlock(false); else tm=setTimeout(()=>{ tm=null; if(!B.classList.contains("pushed")) unlock(true); }, 480); } };
+  // Steht die Freigabe nach dem Schließen noch aus und der Finger berührt den Bildschirm: sofort freigeben,
+  // damit die Scroll-Geste nicht auf einem position:fixed-Body startet (iOS: Tab-Leiste rutscht sonst mit)
+  const early=()=>{ if(tm && !B.classList.contains("pushed")){ clearTimeout(tm); tm=null; unlock(vk()===v0); } };
+  document.addEventListener("touchstart", early, {capture:true, passive:true}); document.addEventListener("pointerdown", early, {capture:true, passive:true});
   const mo=new MutationObserver(upd); const go=()=>document.querySelectorAll(".modal, .sheet").forEach(e=>mo.observe(e,{attributes:true,attributeFilter:["class"]}));
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", go); else go(); })();
 

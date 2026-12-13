@@ -6694,7 +6694,7 @@ document.addEventListener("click", ev=>{
         // Werte in nächsten leeren Satz übernehmen
         const n = x.sets[i+1]; if(n && !n.done){ if(n.kg==null) n.kg=s.kg; if(n.reps==null) n.reps=s.reps; }
         const allDone = allSetsDone(a);
-        if(!allDone) startRest(e.rest); else { persist(); renderEx(); updateFab(); setTimeout(()=>{ if(S.active && allSetsDone(S.active)) finish(); }, 700); break; }
+        if(!allDone) startRest(e.rest); else { persist(); renderEx(); updateFab(); setTimeout(()=>{ if(S.active && allSetsDone(S.active)) finish(); }, 250); break; }   // kurz Haken zeigen, dann beenden
       } else {
         modal(`<h3>Satz ${i+1} rückgängig?</h3><p>${s.skip?"Der übersprungene Satz":`${fmtNum(num(s.kg)??0)} kg × ${s.reps??0} Wdh`} wird wieder als offen markiert.</p>
           <button class="m-btn pri" data-act="uncheckOk" data-i="${i}">Rückgängig machen</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`);

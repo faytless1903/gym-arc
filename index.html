@@ -1595,6 +1595,37 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
 .ck-seg button.on{background:var(--accent-soft);color:var(--accent-fill);border-bottom:0}
 [data-theme="dark"] .ck-seg button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .ck-seg button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)} }
+/* Übergänge (14.12.): Geist der alten Seite beim Tab-Wechsel, gleitende Reiter-Linie */
+.nav-ghost{position:fixed;z-index:3;pointer-events:none;background:var(--bg);overflow:hidden;height:100dvh}
+.rng.nu-tabs:not(.fv-seg){position:relative}
+.rng.nu-tabs .seg-ind{position:absolute;left:0;bottom:0;height:3px;background:var(--accent-fill);pointer-events:none;will-change:transform,width}
+.rng.nu-tabs:not(.fv-seg) button.on.seg-hide{box-shadow:none!important}
+/* Hinweis-Meldung: Glas-Leiste über der Tab-Leiste mit Symbol (bei offenem Fenster oben) */
+#toast.toast{top:auto;bottom:calc(var(--safe-b) + 86px);left:16px;right:16px;margin:0 auto;max-width:488px;width:auto;transform:translateY(24px) scale(.97);opacity:0;visibility:hidden;
+  display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;white-space:normal;text-align:left;font-size:15px;font-weight:600;line-height:1.3;
+  background:color-mix(in srgb,var(--surface) 84%,transparent);color:var(--ink);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent);z-index:95;
+  transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .2s,visibility 0s .3s}
+#toast.toast.show{transform:none;opacity:1;visibility:visible;transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .2s}
+#toast.toast.top{bottom:auto;top:calc(var(--safe-t) + 10px);transform:translateY(-24px) scale(.97)}
+#toast.toast.top.show{transform:none}
+#toast .ti{width:24px;height:24px;flex:none;color:var(--good);display:flex}#toast .ti svg{width:100%;height:100%}
+#toast .ti.warn{color:#F5A524}#toast .ti.info{color:var(--accent)}
+#toast.toast.pr{background:color-mix(in srgb,var(--accent-fill) 92%,transparent);color:#fff;text-align:left}
+#toast.toast.pr .ti{color:#fff}
+/* Antippen-Rückmeldung je nach Bauteil (iOS): Zeilen grau hinterlegt, Karten geben leicht nach, runde Knöpfe mit Ring, Textlinks blass */
+:root{--hl:rgba(0,0,0,.06)}
+[data-theme="dark"]{--hl:rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hl:rgba(255,255,255,.08)}}
+.fd-row,.fa-it,.st-bk .m-btn,.sx-it,.fq-it,.xm-it,.ml-it,.rr-row,.stg-row,.vrow,.ed-pick,.lib-it{transition:background-color .3s ease}
+.fd-row:active,.fa-it:active,.st-bk .m-btn:active,.sx-it:active,.fq-it:active,.xm-it:active,.ml-it:active,.rr-row:active,.stg-row:active,.vrow:active,.ed-pick:active,.lib-it:active{background-color:var(--hl)!important;transition:none;transform:none!important}
+.hw:active,.w-card:active,.hist-item:active,.ck-card:active,.cut-mini:active{transform:scale(.982)!important;filter:brightness(.96)}
+.gear,.coach-btn,.fr-add{transition:box-shadow .3s ease,transform .3s ease,opacity .2s}
+.gear:active,.coach-btn:active,.fr-add:active{box-shadow:0 0 0 6px color-mix(in srgb,var(--ink) 14%,transparent);transform:scale(.94);transition:none}
+.fd-more,.back-link,.cut-end,.fd-nav button,[data-act="stepOpen"],.link{transition:opacity .3s ease}
+.fd-more:active,.back-link:active,.cut-end:active,.fd-nav button:active,[data-act="stepOpen"]:active,.link:active{opacity:.35;transition:none}
+.pcard.fd-list{overflow:hidden}
+@media (prefers-reduced-motion: reduce){#toast.toast,#toast.toast.show{transition:opacity .2s}}
 /* 10 – Hinweis beim ersten Öffnen neutral */
 .nu-hint.first{background:var(--tile);color:var(--ink)}
 /* 4 – Ernährung: Ring + Mahlzeiten als Liste */
@@ -2207,7 +2238,15 @@ let toastT;
 function toastPrep(t){ if(!t._gaEnd){ t._gaEnd=1; t.addEventListener("transitionend",e=>{ if(e.propertyName==="transform" && !t.classList.contains("show")){ t.classList.remove("pr"); t.style.display="none"; } }); }
   if(t.style.display==="none"){ t.style.display=""; void t.offsetWidth; } }
 function toastHide(){ const t=$("toast"); t.classList.remove("show"); setTimeout(()=>{ if(!t.classList.contains("show")){ t.classList.remove("pr"); t.style.display="none"; } }, 450); }
-function toast(msg){ const t=$("toast"); toastPrep(t); t.classList.remove("pr"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(toastHide,2200); }
+const TOAST_IC={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.2" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.2" stroke-width="2"/><path d="M12 11v5.5M12 7.6v.1"/></svg>'};
+function toastKind(m){ m=String(m); if(/fehler|fehlgeschlagen|ungültig|nicht möglich|nicht erlaubt|bitte|gib |zuerst|kein[e]? (netz|verbindung)|offline/i.test(m)) return "warn"; if(/gespeichert|erstellt|gelöscht|entfernt|umbenannt|verworfen|hinzugefügt|übernommen|kopiert|eingefügt|aktualisiert|gesichert|\ban\b|erledigt|fertig/i.test(m)) return "ok"; return "info"; }
+function toast(msg){ const t=$("toast"); toastPrep(t); t.classList.remove("pr");
+  // Bei offenem Fenster/Ziffernfeld oben einblenden, sonst über der Tab-Leiste
+  const top=!!document.querySelector("#modal.open, .sheet.open, #kp.open"); t.classList.toggle("top", top);
+  const k=toastKind(msg); t.innerHTML=`<i class="ti ${k}">${TOAST_IC[k]}</i><span></span>`; t.querySelector("span").textContent=msg;
+  t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(toastHide,2400); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 /* ================= UI state ================= */
@@ -2216,7 +2255,30 @@ const UI = { tab:"train", preview:null, workoutOpen:false, ex:null, timerOpen:fa
 /* ================= Home ================= */
 function nameSync(){ const P={}; PLAN.workouts.forEach(w=>w.exercises.forEach(e=>P[e.id]=e.name)); (S.history||[]).forEach(h=>(h.exercises||[]).forEach(e=>{ if(P[e.exId] && e.name!==P[e.exId]) e.name=P[e.exId]; })); }
 // Tabwechsel: neue Seite im selben Frame einblenden (vorher blitzte sie erst voll auf und blendete dann nochmal ein)
-function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
+
+/* ---------- Übergänge wie iOS (14.12., iOS-Design-Check) ----------
+   Tab-Wechsel: alte Seite blendet über der neuen aus (kein schwarzer Zwischenschritt), Tab-Symbol federt.
+   Reiter: blaue Linie gleitet zum neuen Reiter, nur der Inhalt darunter hebt sich weich ein (Titel bleibt stehen). */
+const RM=()=>{ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(_){ return false; } };
+function navGhost(){ if(RM()) return null; const cur=$("home") && $("home").firstElementChild; if(!cur) return null;
+  const r=$("home").getBoundingClientRect(); const g=document.createElement("div");
+  g.className="nav-ghost"; g.style.cssText=`left:${r.left}px;top:0;width:${r.width}px;`;
+  const c=cur.cloneNode(true); c.classList.remove("v-in"); c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id")); c.style.transform=`translateY(${r.top}px)`; g.appendChild(c); return g; }
+function navFadeOut(g){ if(!g) return; document.body.appendChild(g);
+  const a=g.animate([{opacity:1},{opacity:0}],{duration:220,easing:"ease-out",fill:"forwards"}); const end=()=>g.remove(); a.onfinish=end; a.oncancel=end; setTimeout(end,600); }
+function tabBounce(){ if(RM()) return; const s=document.querySelector(".tabbar .tab.on svg"); if(s && s.animate) s.animate([{transform:"scale(.82)"},{transform:"scale(1.14)",offset:.45},{transform:"scale(.97)",offset:.75},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.3,.7,.3,1)"}); }
+function segPrev(b){ const r=b.closest(".rng.nu-tabs"); const on=r&&r.querySelector("button.on"); if(!on) return null; const rr=r.getBoundingClientRect(), o=on.getBoundingClientRect(); return {x:o.left-rr.left, w:o.width, i:[...r.children].indexOf(on)}; }
+function segAnim(prev, act){ if(RM()) return; const btn=document.querySelector(`#home [data-act="${act}"].on`); if(!btn) return;
+  const rng=btn.closest(".rng.nu-tabs:not(.fv-seg)");
+  if(rng && prev){ const rr=rng.getBoundingClientRect(), o=btn.getBoundingClientRect(); const x=o.left-rr.left, w=o.width;
+    const ind=document.createElement("i"); ind.className="seg-ind"; rng.appendChild(ind); btn.classList.add("seg-hide");
+    const a=ind.animate([{transform:`translateX(${prev.x}px)`,width:prev.w+"px"},{transform:`translateX(${x}px)`,width:w+"px"}],{duration:340,easing:"cubic-bezier(.32,.72,0,1)",fill:"forwards"});
+    const end=()=>{ ind.remove(); btn.classList.remove("seg-hide"); }; a.onfinish=end; a.oncancel=end; }
+  // Inhalt unterhalb der Reiterleiste weich einblenden (Überschrift und Reiter bleiben stehen)
+  const bar=btn.closest(".rng.nu-tabs,.ck-seg"); const root=$("home").firstElementChild; if(!bar||!root) return;
+  let n=bar; const list=[]; while(n && n!==root){ let s=n.nextElementSibling; while(s){ list.push(s); s=s.nextElementSibling; } n=n.parentElement; }
+  list.forEach(el=>{ if(el.animate) el.animate([{opacity:.2,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.32,.72,0,1)"}); }); }
+function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._noAnim){ renderHome._noAnim=false; renderHome._anim=false; } if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
 // Laufendes Training eines gelöschten Splits verwerfen – sonst stürzt die App beim Antippen ab
 function activeOrphanFix(){ if(!S.active || !CLOUD_LOADED || typeof W!=="function" || AW(S.active)) return false;
   S.active=null; persist(); try{ document.body.classList.toggle("has-resume", false); }catch(_){} try{ renderResume(); }catch(_){} try{ updateFab(); }catch(_){} return true; }
@@ -6727,7 +6789,7 @@ document.addEventListener("click", ev=>{
   const act=b.dataset.act;
   const a=S.active;
   switch(act){
-    case "tab": { const ch=UI.tab!==b.dataset.tab; UI.tab=b.dataset.tab; if(ch) UI._bcDraw=true; window.scrollTo(0,0); renderHome(); if(ch){ const h=$("home"); h.classList.remove("tab-in"); void h.offsetWidth; h.classList.add("tab-in"); } break; }
+    case "tab": { const ch=UI.tab!==b.dataset.tab; const ghost=ch? navGhost() : null; UI.tab=b.dataset.tab; if(ch) UI._bcDraw=true; window.scrollTo(0,0); if(ch) renderHome._noAnim=true; renderHome(); if(ch){ navFadeOut(ghost); tabBounce(); } break; }
     case "delAsk": ev.stopPropagation(); {
       const h=S.history.find(x=>x.id===b.dataset.id); if(!h) break; const d=new Date(h.start);
       modal(`<h3>Training löschen?</h3><p>${esc(h.name)} vom ${sDate(d)} wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</p>
@@ -6890,7 +6952,7 @@ document.addEventListener("click", ev=>{
     case "cutEnd": modal(`<h3>Cut beenden?</h3><p>Fortschritt und Gewichtsverlauf bleiben gespeichert. Danach rechnet die App wieder mit deinen Zielen ohne Cut-Anpassung.</p><button class="m-btn red" data-act="cutEndOk">Cut beenden</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`); break;
     case "cutEndOk": { const n=NU(); if(n.cut){ n.cut.active=false; n.cut.end=todayKey(); n.cutHist=(n.cutHist||[]).concat([n.cut]); n.cut=null; } n.kcalAdj=0; saveNutri(); closeModal(); renderHome(); toast("Cut beendet"); break; }
     case "mealOpen": mealOpen(b.dataset.m); break;
-    case "nuTab": UI.nuTab=b.dataset.t; window.scrollTo(0,0); renderHome(); break;
+    case "nuTab": { if(UI.nuTab===b.dataset.t) break; const prev=segPrev(b); UI.nuTab=b.dataset.t; window.scrollTo(0,0); renderHome._noAnim=true; renderHome(); segAnim(prev, "nuTab"); break; }
     case "foodDay": { const cur=new Date((UI.foodDay||todayKey())+"T12:00:00"); cur.setDate(cur.getDate()+(+b.dataset.d)); const k=todayKey(cur); if(k<=todayKey()){ UI.foodDay=k; renderHome(); } break; }
     case "foodAdd": { foodMeal=b.dataset.m; foodAddMenu(); break; }
     case "resumeHero": if(UI.rdHero){ UI.rdHero=false; rdGo(); } else { hideRestDone(); resumeWorkout(); } break;
@@ -6930,7 +6992,7 @@ document.addEventListener("click", ev=>{
     case "stgApply": stagApply(b.dataset.ex); break;
     case "stgOpen": stagModal(b.dataset.ex); break;
     case "rtToggle": { const n=NU(); n.useReal=!n.useReal; if(n.useReal) n.kcalAdj=0; saveNutri(); keepScrollHome(renderHome); toast(n.useReal?"Rechnet jetzt mit deinem echten Bedarf":"Rechnet wieder mit der Formel"); break; }
-    case "progTab": UI.progTab=b.dataset.t; UI._bcDraw=true; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } break;
+    case "progTab": { if(UI.progTab===b.dataset.t) break; const prev=segPrev(b); UI.progTab=b.dataset.t; UI._bcDraw=true; renderHome._noAnim=true; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } segAnim(prev, "progTab"); break; }
     case "bcRange": UI.bcRange=b.dataset.k; keepScrollHome(renderHome); break;
     case "bodyFix": { UI.bodyFix=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); el.select&&el.select(); }catch(_){ } },80); break; }
     case "bodyEdit": { UI.bodyEdit=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); }catch(_){ } },80); break; }
@@ -6945,7 +7007,7 @@ document.addEventListener("click", ev=>{
     case "pgAdd": { const pl=UI.pgPlan; if(!pl) break; const k=todayKey(), d=foodDay(k); pl.items.forEach(it=>d.snack.push({...it, t:Date.now()})); saveFoodDay(k); keepScrollHome(renderHome); toast("Als Snack eingetragen"); break; }
     case "recNew": recEditor(null); break;
     case "recImport": recImport(); break;
-    case "ckTab": UI.ckTab=b.dataset.t; keepScrollHome(renderHome); break;
+    case "ckTab": { if(UI.ckTab===b.dataset.t) break; UI.ckTab=b.dataset.t; keepScrollHome(renderHome); segAnim(null, "ckTab"); break; }
     case "favEdit": favOpen(b.dataset.id||null); break;
     case "kanAdd": kanAdd(b.dataset.id); break;
     case "kanSave": kanFromFood(); break;

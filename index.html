@@ -206,8 +206,9 @@ body.has-resume .tabbar::before{height:24px}
 /* keine sichtbaren Scrollbalken (iOS zeigt sie sonst auch bei minimalem Überstand) – Scrollen funktioniert weiter */
 .sheet-scroll,.modal,.modal *,#modalbox,.home{scrollbar-width:none}
 .sheet-scroll::-webkit-scrollbar,.modal::-webkit-scrollbar,.modal *::-webkit-scrollbar,#modalbox::-webkit-scrollbar,html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
-.has-dock .sheet-scroll{padding-bottom:calc(var(--safe-b) + 116px)}
-.has-dock.has-next .sheet-scroll{padding-bottom:calc(var(--safe-b) + 184px)}
+/* Leiste unten (Satzpause / Weiter / Belegt): Liste endet ÜBER der Leiste statt darunter durchzulaufen – nichts wird verdeckt, jeder Satz bleibt antippbar */
+.has-dock .sheet-scroll{padding-bottom:20px;margin-bottom:calc(var(--safe-b) + 88px)}
+.has-dock.has-next .sheet-scroll{padding-bottom:20px;margin-bottom:calc(var(--safe-b) + 156px)}
 #dockNext .next-btn{pointer-events:auto;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 0}
 .sheet-top{display:flex;justify-content:flex-end;align-items:center;padding:12px 20px 4px;min-height:54px;gap:12px}
@@ -3540,17 +3541,22 @@ function bodyChart(list){
   </svg>`;
 }
 /* Prognose aus dem echten Trend (Regression der letzten 21 Tage) im Vergleich zum Plan */
+// Prognose-Datum nur auf den Monat genau: bei ~0,3 kg/Woche verschiebt schon eine Wiegung mit Wasserschwankung das Tagesdatum um Wochen
+function etaMonth(ms){ return new Date(ms).toLocaleDateString("de-DE",{month:"long",year:"numeric"}); }
 function bodyForecast(){
   const c0=cutStats(); if(!c0) return ""; const c={...c0.c, plan:c0.plan, pace:c0.pace};
   const cur=bodyAvgNow()??c.startKg, f1=v=>fmtNum(Math.round(v*10)/10), dt=sDate;
   // gleiche Rechnung wie unter Ernährung → Ziele (Plan) bzw. Cut-Karte (echtes Tempo), damit alle Daten übereinstimmen
-  const r=nuCalc(NU()); const planEnd=new Date(Date.now()+((r&&r.weeks)||Math.ceil((cur-c.targetKg)/c.plan))*7*864e5);
+  // Plan-Ende fest ab Cut-Start (Startgewicht → Ziel mit Plan-Tempo) – wandert nicht mehr jeden Tag mit
+  const planEnd=new Date(new Date(c.start+"T00:00:00").getTime()+Math.max(0,(c.startKg-c.targetKg)/c.plan)*7*864e5);
   if(cur<=c.targetKg) return `<div class="bfc good"><b>Ziel erreicht</b><span>Ø ${f1(cur)} kg – Ziel war ${f1(c.targetKg)} kg.</span></div>`;
   if(c.pace==null) return `<div class="bfc"><b>Prognose nach echtem Tempo</b><span>Erscheint, sobald mindestens 4 Wiegungen über 7 Tage da sind. Plan: ${f1(c.targetKg)} kg am ${dt(planEnd)}.</span></div>`;
   if(c.pace>=-0.05) return `<div class="bfc warn"><b>Aktuell kein Abwärtstrend</b><span>Tempo ${c.pace>0?"+":"±"}${f1(Math.abs(c.pace))} kg/Woche. Plan: ${f1(c.targetKg)} kg am ${dt(planEnd)}.</span></div>`;
-  const end=new Date(Date.now()+Math.ceil((cur-c.targetKg)/(-c.pace))*7*864e5); const diffW=Math.round((end-planEnd)/(7*864e5));
-  const vs = Math.abs(diffW)<1 ? "genau im Plan" : diffW>0 ? `${diffW} ${diffW===1?"Woche":"Wochen"} später als geplant` : `${-diffW} ${diffW===-1?"Woche":"Wochen"} früher als geplant`;
-  return `<div class="bfc ${diffW>2?"warn":"good"}"><b>${f1(c.targetKg)} kg etwa am ${dt(end)}</b><span>${vs[0].toUpperCase()+vs.slice(1)} (${dt(planEnd)})</span></div>`;
+  const end=new Date(Date.now()+((cur-c.targetKg)/(-c.pace))*7*864e5); const diffW=Math.round((end-planEnd)/(7*864e5));
+  const mEnd=etaMonth(end), mPlan=etaMonth(planEnd);
+  const vs = mEnd===mPlan ? "genau im Plan" : end>planEnd ? `langsamer als geplant (Plan: ${mPlan})` : `schneller als geplant (Plan: ${mPlan})`;
+  // gleiche Regel wie der Hinweis unter Ziele („Tempo passt“ ab der Hälfte des Plan-Tempos) – sonst widersprechen sich die Seiten
+  return `<div class="bfc ${(-c.pace)<c.plan*0.5?"warn":"good"}"><b>${f1(c.targetKg)} kg etwa ${mEnd}</b><span>${vs[0].toUpperCase()+vs.slice(1)}</span></div>`;
 }
 function renderBody(){
   const list = bodySorted();
@@ -3566,6 +3572,8 @@ function renderBody(){
       // Farbe je nach Ziel: passt der Trend (grün) oder läuft er dagegen (orange)?
       try{ const r=nuCalc(NU()); const m=r&&r.mode; if(m==="cut") rateCls = dkg<=-0.05?"bgood":dkg>=0.1?"bwarn":""; else if(m==="bulk") rateCls = dkg>=0.05?"bgood":dkg<=-0.1?"bwarn":""; else if(m==="hold") rateCls = Math.abs(dkg)<=0.3?"bgood":"bwarn"; }catch(_){}
       rate = (dkg>0?"+":"")+fmtNum(Math.round(dkg*10)/10)+" kg"; rateNote=(pct>0?"+":"")+fmtNum(Math.round(pct*10)/10)+" % pro Woche"; }
+    // Im Cut überall dasselbe Tempo zeigen wie Cut-Karte und Prognose (Trend der letzten 3 Wochen)
+    try{ const cs=cutStats(); if(cs && cs.pace!=null){ const pv=Math.round(cs.pace*100)/100; rate=(pv>0?"+":pv<0?"−":"±")+fmtNum(Math.abs(pv))+" kg"; rateNote="pro Woche · Trend 3 Wochen"; rateCls = cs.pace<=-0.05?"bgood":cs.pace>=0.1?"bwarn":""; } }catch(_){}
     const first=list[0];
     stats = `<div class="bstats">
       ${last.d===todayKey()?"":`<div><b>${fmtNum(last.kg)}<small class="uu">kg</small></b><span>Zuletzt</span></div>`}
@@ -4213,7 +4221,12 @@ function nuCalc(n){
   const tdee = rt && rt.ready ? rt.tdee : formulaTdee;
   // Zielgewicht: direkt angegeben oder aus Ziel-KFA bei gleicher Magermasse
   let tKg = n.targetKg? +n.targetKg : null;
-  if(!tKg && n.targetKfa && lbm!=null) tKg = lbm/(1-n.targetKfa/100);
+  // Magermasse für das Ziel: Gewicht rund um den Tag der KFA-Schätzung (Ø ±3 Tage), nicht das heutige –
+  // sonst wandert das Zielgewicht mit jedem Wiegen, obwohl sich die Ziel-KFA nicht ändert
+  const lbmT = (()=>{ if(kfa==null) return null; const t=+n.kfaDate; if(!(t>0)) return lbm;
+    const near=(S.body||[]).filter(x=>Math.abs(new Date(x.d+"T12:00:00")-t)<=3.5*864e5); if(!near.length) return lbm;
+    return near.reduce((a,x)=>a+x.kg,0)/near.length*(1-kfa); })();
+  if(!tKg && n.targetKfa && lbmT!=null) tKg = lbmT/(1-n.targetKfa/100);
   const goal = nuGoal(n, kg, tKg);
   if(goal==="bulk") tKg = n.bulkKg && +n.bulkKg>kg ? +n.bulkKg : null;
   if(goal==="hold") tKg = null;
@@ -4374,7 +4387,7 @@ function cutStats(){
   const lost = c.startKg-cur, total=c.startKg-c.targetKg;
   const prog = total>0 ? Math.max(0,Math.min(1,lost/total)) : 0;
   const perWeek = pace!=null && pace<0 ? -pace : plan;
-  const weeksLeft = cur>c.targetKg ? Math.ceil((cur-c.targetKg)/perWeek) : 0;
+  const weeksLeft = cur>c.targetKg ? (cur-c.targetKg)/perWeek : 0;
   let advice=null;
   if(days>=14 && pace!=null && !(n.useReal && realTdee().ready)){
     const loss=-pace;
@@ -4395,7 +4408,7 @@ function cutStats(){
 function renderCutCard(compact){
   const st=cutStats(); if(!st) return "";
   const {c}=st; const f1=v=>fmtNum(Math.round(v*10)/10);
-  const eta = st.weeksLeft? sDate(Date.now()+st.weeksLeft*7*864e5) : null;
+  const eta = st.weeksLeft? etaMonth(Date.now()+st.weeksLeft*7*864e5) : null;
   if(compact) return `<button class="pcard cut-mini" data-act="nuTab" data-t="goals"><div><b>Cut · Woche ${st.week}</b><span>${Math.abs(st.lost)<0.05?"±0":(st.lost>0?"−":"+")+f1(Math.abs(st.lost))} kg · Ziel ${f1(c.targetKg)} kg${eta?` · ca. ${eta}`:""}</span></div><i style="width:${Math.round(st.prog*100)}%"></i></button>`;
   const today=(S.body||[]).find(x=>x.d===todayKey());
   return `<div class="pcard cut">
@@ -4456,7 +4469,7 @@ function recSyncFavs(rec, oldName){ if(!rec) return false; let ch=false; const n
     const linked = f.recipe===rec.id || (!f.recipe && !f.p100 && !(f.lab&&f.lab.length) && nm.includes((f.name||"").toLowerCase().trim()));
     if(!linked) return; if(f.recipe!==rec.id){ f.recipe=rec.id; ch=true; }
     if(f.name!==rec.name || f.kcal!==v.kcal || f.p!==v.p || f.c!==v.c || f.f!==v.f){ Object.assign(f, {name:rec.name}, v); ch=true; }
-    const d=S.food && S.food[todayKey()]; if(d) MEALS.forEach(([m])=>(d[m]||[]).forEach(it=>{ if(it.sid==="fav-"+f.id){ const x=+it.amt||1;
+    const d=S.food && S.food[todayKey()]; if(d) MEALS.forEach(([m])=>(d[m]||[]).forEach(it=>{ if(it.sid==="fav-"+f.id && !it.own){ const x=+it.amt||1;
       const nv={name:rec.name, kcal:Math.round(v.kcal*x), p:Math.round(v.p*x), c:Math.round(v.c*x), f:Math.round(v.f*x)};
       if(Object.keys(nv).some(k=>it[k]!==nv[k])){ Object.assign(it, nv, {recipe:rec.id}); d.__ch=true; } } }));
   });
@@ -5964,6 +5977,8 @@ function foodSave(){
   const e=UI.foodEdit; if(!e) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
   const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
   const it={...e.it, name:g("name").trim()||"Mahlzeit", kcal:num(g("kcal"))||0, p:num(g("p"))||0, c:num(g("c"))||0, f:num(g("f"))||0, t:e.it.t||Date.now()};
+  // Eintrag aus Favorit/Rezept von Hand geändert → als eigene Werte merken, damit der Rezept-Abgleich beim Start ihn nicht zurücksetzt
+  if(e.it.sid && (["kcal","p","c","f"].some(m=>Math.round(+it[m]||0)!==Math.round(+e.it[m]||0)) || JSON.stringify(e.it.comp||null)!==JSON.stringify(it.comp||null))) it.own=true;
   if(!it.p100 && it.base){ const x=it.amt||1; if(Math.abs(it.kcal-Math.round(it.base.kcal*x))>1){ it.base={kcal:it.kcal,p:it.p,c:it.c,f:it.f}; it.amt=1; } }
   // Barcode-Produkt von Hand korrigiert → korrigierte Werte je 100 g für diesen Barcode merken (Open Food Facts ist oft veraltet)
   let eanNote=false;
@@ -6590,7 +6605,7 @@ function layoutDrag(st){
 function autoScroll(st){
   if(!st.scroller) return;
   const b=st.scroller.getBoundingClientRect();
-  const bot = st.row.closest(".has-dock") ? 130 : 60;
+  const bot = 60;   // Liste endet jetzt über der Leiste
   let v=0; if(st.curY<b.top+60) v=-8; else if(st.curY>b.bottom-bot) v=8;
   if(v){ st.scroller.scrollTop+=v; layoutDrag(st); }
 }

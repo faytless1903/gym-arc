@@ -4303,7 +4303,7 @@ function renderNutrition(){
   if(sub==="cook") return `<div class="home nu">${head}${renderCooking()}</div>`;
   const goal=r?r.goal:nuGoal(n, +n.kg, null);
   const missing=!(n.height&&n.age&&n.sex) || (goal==="cut" && n.targetKfa==null);
-  const angaben=`<details class="pcard nu-adj" ${missing?"open":""}><summary><h3>Angaben anpassen</h3><span>${[(NU_GOAL.find(g=>g.k===goal)||{}).l, n.kfa!=null?`${fmtNum(n.kfa)} % KFA`:null, goal==="cut"&&n.targetKfa!=null?`Ziel ${fmtNum(n.targetKfa)} %`:null, goal==="cut"?(NU_RATE.find(a=>a.k===n.rate)||{}).l:null, goal==="bulk"?(NU_BULK.find(a=>a.k===(n.bulk||"mod"))||{}).l:null].filter(Boolean).join(" · ")}</span></summary>
+  const angaben=`<details class="pcard nu-adj" ${(missing||UI.nuAdjOpen)?"open":""}><summary><h3>Angaben anpassen</h3><span>${[(NU_GOAL.find(g=>g.k===goal)||{}).l, n.kfa!=null?`${fmtNum(n.kfa)} % KFA`:null, goal==="cut"&&n.targetKfa!=null?`Ziel ${fmtNum(n.targetKfa)} %`:null, goal==="cut"?(NU_RATE.find(a=>a.k===n.rate)||{}).l:null, goal==="bulk"?(NU_BULK.find(a=>a.k===(n.bulk||"mod"))||{}).l:null].filter(Boolean).join(" · ")}</span></summary>
       <div class="nu-l" style="margin-top:4px">Ziel</div>
       <div class="nu-seg">${NU_GOAL.map(g=>`<button class="${goal===g.k?"on":""}" data-act="nuSet" data-k="goal" data-v="${g.k}">${g.l}</button>`).join("")}</div>
       ${missing&&!(n.height&&n.age&&n.sex)?`<div class="nu-hint first">Für deinen Kalorienbedarf brauchen wir noch Geschlecht, Größe und Alter.</div>`:""}
@@ -4566,6 +4566,10 @@ function nuTargets(){ const r=nuCalc(NU()); return r? {kcal:r.kcal, p:r.protein,
 function dayTargets(k){ k=k||todayKey(); const d=(S.food||{})[k], today=todayKey(); let T;
   // Vergangene Tage behalten ihr Ziel von damals (sonst ändert ein neues Gewicht rückwirkend das Ziel von gestern)
   if(k<today && d && d.tgt) T={...d.tgt};
+  else if(k<today){ // Tag ohne gespeichertes Ziel (z. B. ohne Einträge): letztes davor gespeichertes Ziel, sonst das nächste danach – nicht live rechnen
+    const ks=Object.keys(S.food||{}).filter(x=>x!==k && x<today && S.food[x] && S.food[x].tgt).sort();
+    const before=ks.filter(x=>x<k).pop(), after=ks.find(x=>x>k), src=before||after;
+    if(src) T={...S.food[src].tgt}; else { T=nuTargets(); if(!T) return null; } }
   else { T=nuTargets(); if(!T) return null;
     if(k===today && d && STD_OK){ const b={kcal:T.kcal,p:T.p,c:T.c,f:T.f}; if(!d.tgt || ["kcal","p","c","f"].some(m=>d.tgt[m]!==b[m])){ d.tgt=b; clearTimeout(dayTargets.t); dayTargets.t=setTimeout(()=>{ try{ saveFoodDay(k); }catch(_){} }, 1500); } } }
   let HB=null; try{ HB=window.gymArcHealth ? window.gymArcHealth.day(k||todayKey()) : null; }catch(_){}
@@ -4617,7 +4621,7 @@ function renderTracking(){
   return `
     <div class="fd-nav"><button data-act="foodDay" data-d="-1" aria-label="Vortag">‹</button><div><b>${lbl}</b>${isToday?"":`<span>${sDate(dt)}</span>`}</div><button data-act="foodDay" data-d="1" ${isToday?"disabled":""} aria-label="Nächster Tag">›</button></div>
     <div class="pcard fd-sum">
-      ${T? `<div class="fd-ring"><div class="rg-c">${(()=>{ const C=2*Math.PI*56, f=Math.min(1,t.kcal/T.kcal); return `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--tile)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="${Math.round(t.kcal)>T.kcal?"var(--bad)":"var(--accent-fill)"}" stroke-width="12" class="rg-arc" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 66 66)"/></svg>`; })()}<div class="rg-t"><b>${rest>=0? rest.toLocaleString("de-DE") : "+"+(-rest).toLocaleString("de-DE")}</b><span>${rest>=0?"kcal übrig":"kcal drüber"}</span></div></div><div class="rg-m">${bar("Eiweiß",t.p,T&&T.p,"g","p")}${bar("Kohlenhydrate",t.c,T&&T.c,"g","c")}${bar("Fett",t.f,T&&T.f,"g","f")}</div></div><div class="fd-kof" style="text-align:center;margin-top:10px">${Math.round(t.kcal).toLocaleString("de-DE")} von ${T.kcal.toLocaleString("de-DE")} kcal gegessen</div>${HB?`<div class="fd-act" style="text-align:center">${HB.steps!=null?Number(HB.steps).toLocaleString("de-DE")+" Schritte":""}${HB.steps!=null&&HB.active!=null?" · ":""}${HB.active!=null?HB.active+" kcal aktiv":""}</div>`:""}` : `<div class="nu-hint">Lege unter „Ziele“ dein Ziel fest, dann siehst du hier deinen Tagesstand.</div>${bar("Eiweiß",t.p,null,"g","p")}${bar("Kohlenhydrate",t.c,null,"g","c")}${bar("Fett",t.f,null,"g","f")}`}
+      ${T? `<div class="fd-ring"><div class="rg-c">${(()=>{ const C=2*Math.PI*56, f=Math.min(1,t.kcal/T.kcal); return `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--tile)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="${Math.round(t.kcal)>T.kcal?"var(--bad)":"var(--accent-fill)"}" stroke-width="12" class="rg-arc" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 66 66)"/></svg>`; })()}<div class="rg-t"><b>${rest>=0? rest.toLocaleString("de-DE") : "+"+(-rest).toLocaleString("de-DE")}</b><span>${rest>=0?"kcal übrig":"kcal drüber"}</span></div></div><div class="rg-m">${bar("Eiweiß",t.p,T&&T.p,"g","p")}${bar("Kohlenhydrate",t.c,T&&T.c,"g","c")}${bar("Fett",t.f,T&&T.f,"g","f")}</div></div><div class="fd-kof" style="text-align:center;margin-top:10px">${Math.round(t.kcal).toLocaleString("de-DE")} von ${T.kcal.toLocaleString("de-DE")} kcal gegessen</div>${HB?`<div class="fd-act" style="text-align:center">${HB.steps!=null?Number(HB.steps).toLocaleString("de-DE")+" Schritte":""}${HB.steps!=null&&HB.active!=null?" · ":""}${HB.active!=null?HB.active+" kcal aktiv":""}</div>`:""}` : `${(()=>{ const n=S.nutri||{}; if(!(+n.height>0&&+n.age>0&&n.sex)) return `<div class="nu-hint">Für dein Tagesziel fehlen noch Angaben unter „Ziele“ (Geschlecht, Größe, Alter).</div><button class="m-btn" data-act="nuTab" data-t="goals" style="margin-bottom:12px">Angaben ergänzen</button>`; if(!(bodySorted().length||+n.kg>0)) return `<div class="nu-hint">Für dein Tagesziel fehlt noch dein Gewicht.</div><button class="m-btn" data-act="goWeight" style="margin-bottom:12px">Gewicht eintragen</button>`; return `<div class="nu-hint">Lege unter „Ziele“ dein Ziel fest, dann siehst du hier deinen Tagesstand.</div>`; })()}${bar("Eiweiß",t.p,null,"g","p")}${bar("Kohlenhydrate",t.c,null,"g","c")}${bar("Fett",t.f,null,"g","f")}`}
       ${t.kcal>0?`<button class="fd-more" data-act="nuDetail">Alle Nährwerte ›</button>`:""}
     </div>
 
@@ -6017,6 +6021,7 @@ function kanSyncItem(it){
 function foodSave(){
   const e=UI.foodEdit; if(!e) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
   const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
+  if(!g("name").trim() && !(num(g("kcal"))>0) && !(num(g("p"))>0) && !(num(g("c"))>0) && !(num(g("f"))>0) && !(e.it.comp&&e.it.comp.length)){ toast("Gib einen Namen oder Kalorien ein"); return; }
   const it={...e.it, name:g("name").trim()||"Mahlzeit", kcal:num(g("kcal"))||0, p:num(g("p"))||0, c:num(g("c"))||0, f:num(g("f"))||0, t:e.it.t||Date.now()};
   // Eintrag aus Favorit/Rezept von Hand geändert → als eigene Werte merken, damit der Rezept-Abgleich beim Start ihn nicht zurücksetzt
   if(e.it.sid && (["kcal","p","c","f"].some(m=>Math.round(+it[m]||0)!==Math.round(+e.it[m]||0)) || JSON.stringify(e.it.comp||null)!==JSON.stringify(it.comp||null))) it.own=true;
@@ -6383,10 +6388,14 @@ function nePreview(fromName){
   const ht=$("neHint"); if(ht) ht.textContent = g&&g.like ? `Icon wie „${g.like}“ – Gerät und Muskel kannst du anpassen.` : name.trim().length>=3 ? "Kein passendes Icon gefunden – es richtet sich nach dem gewählten Muskel." : "Icon, Gerät und Muskel werden anhand des Namens vorgeschlagen.";
 }
 document.addEventListener("input", ev=>{ if(ev.target.id==="neName") nePreview(true); });
+// „Angaben anpassen“: aufgeklappt bleiben, solange man sie offen hat (vorher klappte die Karte nach jeder Eingabe zu)
+document.addEventListener("toggle", ev=>{ const t=ev.target; if(t && t.classList && t.classList.contains("nu-adj")) UI.nuAdjOpen=t.open; }, true);
+// Suche ohne Umlaute/Akzente: „klimmzug“ findet „Klimmzüge“
+function foldQ(x){ return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss"); }
 // Suche im Fenster „Übung hinzufügen“: filtert ohne Neuaufbau (Tastatur bleibt offen)
 document.addEventListener("input", ev=>{ if(ev.target.id!=="edQ") return;
-  const words=ev.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let n=0;
-  document.querySelectorAll("#edList .ed-pick").forEach(b=>{ const ok=words.every(w=>(b.dataset.q||"").includes(w)); b.style.display=ok?"":"none"; if(ok) n++; });
+  const words=foldQ(ev.target.value).trim().split(/\s+/).filter(Boolean); let n=0;
+  document.querySelectorAll("#edList .ed-pick").forEach(b=>{ const bq=foldQ(b.dataset.q); const ok=words.every(w=>bq.includes(w)); b.style.display=ok?"":"none"; if(ok) n++; });
   const none=$("edNone"); if(none) none.style.display = n ? "none" : "";
   if(!n){ const ne=$("neName"); if(ne && ne.dataset.auto!=="0"){ const v=ev.target.value.trim(); ne.value=v.charAt(0).toUpperCase()+v.slice(1); nePreview(true); } } });
 document.addEventListener("input", ev=>{ if(ev.target.id==="neName" && ev.isTrusted) ev.target.dataset.auto="0"; });
@@ -6413,9 +6422,9 @@ function renderLibrary(){
 // Übungsname: im Plan gilt der Planname (so heißt die Übung auch im Training und unter Fortschritt)
 function exNameOf(id){ for(const w of PLAN.workouts){ const e=w.exercises.find(x=>x.id===id); if(e) return e.name; } const x=libFind(id); return x?x.name:id; }
 function libListHTML(){
-  const q=(UI.libQ||"").toLowerCase().trim();
+  const q=foldQ(UI.libQ).trim();
   const mine=UI.libCat==="Meine"; const planIds=PLAN.workouts.flatMap(w=>w.exercises.map(e=>e.id));
-  let items=libAll().filter(x=>(UI.libCat==="Alle"||x.cat===UI.libCat||(mine&&(planIds.includes(x.id)||x.custom))) && (!q || x.name.toLowerCase().includes(q) || exNameOf(x.id).toLowerCase().includes(q) || (x.en||"").toLowerCase().includes(q) || x.prim.toLowerCase().includes(q) || x.equip.toLowerCase().includes(q)));
+  let items=libAll().filter(x=>(UI.libCat==="Alle"||x.cat===UI.libCat||(mine&&(planIds.includes(x.id)||x.custom))) && (!q || [x.name, exNameOf(x.id), x.en, x.prim, x.equip].some(v=>foldQ(v).includes(q))));
   if(mine) items.sort((a,b)=>planIds.indexOf(a.id)-planIds.indexOf(b.id));
   if(!items.length) return `<div class="empty">${mine&&!q?"Noch keine Übungen in deinen Splits. Tippe unter „Alle“ eine Übung an und füge sie einem Split hinzu.":"Keine Übung gefunden."}</div>`;
   return `<div class="ex-list">${items.map(x=>{ const ex={...(exDef(x.id)||{}), id:x.id, muscle:x.prim}; const wh=inPlanWhere(x.id);

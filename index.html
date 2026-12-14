@@ -2573,8 +2573,24 @@ function bkLastText(){ let t=0; try{ t=+localStorage.getItem("ga-lastbk")||0; }c
   if(!t) return `<p class="nu-hint" style="margin:8px 2px 0">Noch keine Sicherung auf dem iPhone gespeichert. Der Server sichert zusätzlich jede Nacht (30 Tage).</p>`;
   const d=Math.floor((Date.now()-t)/864e5), when=d<=0?"heute":d===1?"gestern":`vor ${d} Tagen`;
   return `<p class="nu-hint" style="margin:8px 2px 0${d>30?";color:var(--warm)":""}">Letzte eigene Sicherung: ${when}${d>30?" – Zeit für eine neue":""}. Der Server sichert zusätzlich jede Nacht (30 Tage).</p>`; }
-async function bkExport(){
-  const data=backupJSON(); const name="gym-arc-backup-"+todayKey()+".json";
+// Export: mit Fortschrittsfotos (vorher entsperren, Fotos werden erst geladen, dann per Knopf geteilt – iOS verlangt dafür einen frischen Tipp) oder ohne
+function bkExport(){
+  if(!window.gymArcPhotos || !gymArcPhotos.exportAll) return bkShare(backupJSON(), false);
+  modal(`<h3>Sicherung erstellen</h3><p>Sollen deine Fortschrittsfotos mit in die Datei? Mit Fotos ist die Datei deutlich größer (ca. 0,4 MB je Foto).</p><p class="nu-hint" id="bkPhCount" style="margin:0 0 12px">Fotos werden gezählt …</p>
+    <button class="m-btn pri" data-act="bkExportPh">Mit Fortschrittsfotos</button><button class="m-btn" data-act="bkExportNo">Ohne Fotos</button>`);
+  gymArcPhotos.count().then(n=>{ const el=$("bkPhCount"); if(el) el.textContent = n ? `${n} ${n===1?"Foto":"Fotos"} vorhanden.` : "Noch keine Fortschrittsfotos vorhanden."; });
+}
+async function bkExportPh(){
+  if(!gymArcPhotos.isOpen()){ toast("Fotos erst mit deiner PIN entsperren, dann noch einmal „Mit Fortschrittsfotos“"); gymArcPhotos.unlock(); return; }
+  modal(`<h3>Sicherung wird erstellt</h3><p id="bkPhStep">Fotos werden geladen …</p>`);
+  try{ const P=await gymArcPhotos.exportAll((i,n)=>{ const el=$("bkPhStep"); if(el) el.textContent=`Foto ${i} von ${n} wird geladen …`; });
+    const o=JSON.parse(backupJSON()); o.photos=P; UI._bkReady=JSON.stringify(o); UI._bkPh=P.items.length;
+    modal(`<h3>Sicherung bereit</h3><p>${bkCounts()} · ${UI._bkPh} ${UI._bkPh===1?"Foto":"Fotos"} (${(UI._bkReady.length/1048576).toLocaleString("de-DE",{maximumFractionDigits:1})} MB).</p>
+      <button class="m-btn pri" data-act="bkShareReady">Sicherung speichern</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`); }
+  catch(e){ modal(`<h3>Fotos nicht geladen</h3><p>Die Fotos konnten gerade nicht geladen werden. Prüfe die Verbindung oder sichere ohne Fotos.</p><button class="m-btn pri" data-act="bkExportNo">Ohne Fotos sichern</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`); }
+}
+async function bkShare(data, withPh){
+  const name="gym-arc-backup-"+todayKey()+(withPh?"-mit-fotos":"")+".json";
   let saved=false, dl=null;
   // iPhone-App: Teilen-Menü → „In Dateien sichern“ / iCloud (ein normaler Download bleibt in der Home-Bildschirm-App hängen)
   try{ const f=new File([data],name,{type:"application/json"});
@@ -2586,11 +2602,12 @@ async function bkExport(){
   else { try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); saved=true; }catch(_){} }
   }
   if(saved){ try{ localStorage.setItem("ga-lastbk", String(Date.now())); }catch(_){} }
+  if(withPh){ modal(`<h3>Export</h3><p>${saved?"Die Sicherungsdatei wurde angeboten. ":""}Enthalten: ${bkCounts()} und ${UI._bkPh||0} Fortschrittsfotos.</p><button class="m-btn pri" data-act="closeModal">Fertig</button>`); UI._bkReady=null; return; }
   modal(`<h3>Export</h3><p>${saved?"Die Sicherungsdatei wurde angeboten. ":""}Enthalten: ${bkCounts()}. Alternativ kannst du die Sicherung kopieren und z. B. in der Notizen-App speichern.</p>
     <button class="m-btn pri" data-act="bkCopy">In Zwischenablage kopieren</button><button class="m-btn" data-act="closeModal">Fertig</button>`);
 }
 function bkImportModal(){
-  modal(`<h3>Import</h3><p>Sicherungsdatei wählen oder den kopierten Text einfügen. Vorhandenes bleibt erhalten, Fehlendes kommt dazu – Trainings, Gewicht, Ernährung, Rezepte, Favoriten und Einkaufsliste.</p>
+  modal(`<h3>Import</h3><p>Sicherungsdatei wählen oder den kopierten Text einfügen. Vorhandenes bleibt erhalten, Fehlendes kommt dazu – Trainings, Gewicht, Ernährung, Rezepte, Favoriten, Einkaufsliste und (falls mitgesichert) Fortschrittsfotos.</p>
     <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="margin-bottom:10px;width:100%">
     <textarea id="bkText" placeholder="Sicherung hier einfügen" style="width:100%;height:110px;border:0;border-radius:12px;background:var(--tile);padding:10px;font:inherit;font-size:16px;color:var(--ink)"></textarea>
     <button class="m-btn pri" data-act="bkDoImport">Importieren</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`);
@@ -2610,7 +2627,9 @@ async function bkDoImport(){
   if(d.stagAi && typeof d.stagAi==="object"){ S.stagAi=S.stagAi||{}; Object.keys(d.stagAi).forEach(k=>{ if(!S.stagAi[k]) S.stagAi[k]=d.stagAi[k]; }); }
   if(d.theme){ try{ if(!localStorage.getItem("pp-theme")){ localStorage.setItem("pp-theme", JSON.stringify(d.theme)); applyTheme&&applyTheme(); } }catch(_){ } }
   if(d.settings){ ["rest","days","workouts","planName","profile","resets","exRest"].forEach(k=>{ if(d.settings[k]!=null && S.settings[k]==null) S.settings[k]=d.settings[k]; }); }
-  saveLocal(); saveBody(); saveSettingsRemote(); buildPlan(); applyOrder(); closeModal(); renderHome(); toast(n+" Trainings"+(d.food||d.nutri?` · ${fd} Ernährungstage · Rezepte & Listen`:"")+" importiert");
+  let ph=0; if(d.photos && window.gymArcPhotos && gymArcPhotos.importAll){ modal(`<h3>Import</h3><p id="bkPhStep">Fotos werden hochgeladen …</p>`);
+    try{ ph=await gymArcPhotos.importAll(d.photos,(i,k)=>{ const el=$("bkPhStep"); if(el) el.textContent=`Foto ${i} von ${k} wird hochgeladen …`; }); }catch(_){} }
+  saveLocal(); saveBody(); saveSettingsRemote(); buildPlan(); applyOrder(); closeModal(); renderHome(); toast(n+" Trainings"+(d.food||d.nutri?` · ${fd} Ernährungstage · Rezepte & Listen`:"")+(ph?` · ${ph} Fotos`:"")+" importiert");
 }
 function prevSessionFor(exId, before){
   for(const h of S.history){ if(h.start>=before) continue; const e=h.exercises.find(x=>x.exId===exId); if(e){ const sets=e.sets.filter(s=>!s.warm&&s.reps!=null); if(sets.length) return {h,sets}; } }
@@ -6833,6 +6852,9 @@ document.addEventListener("click", ev=>{
     case "histEditCancel": { const id=UI.histEdit; UI.histEdit=null; try{ kpHide(false); }catch(_){} if(id) histRerender(id); break; }
     case "closeHist": closeHist(); break;
     case "bkExport": bkExport(); break;
+    case "bkExportNo": bkShare(backupJSON(), false); break;
+    case "bkExportPh": bkExportPh(); break;
+    case "bkShareReady": if(UI._bkReady) bkShare(UI._bkReady, true); break;
     case "bkCopy": navigator.clipboard.writeText(backupJSON()).then(()=>toast("Sicherung kopiert")).catch(()=>toast("Kopieren nicht möglich")); break;
     case "bkImport": bkImportModal(); break;
     case "bkDoImport": bkDoImport(); break;

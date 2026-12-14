@@ -894,7 +894,30 @@
     }
   };
   window.gymArcRecipe = { load: function(url){ return callFn("recipe", { url: url }); } };
-  window.gymArcPhotos = { upload: phUpload, html: function(){
+  /* Sicherung: Fortschrittsfotos (+ Notizen/Körperfett-Schätzungen, ohne PIN) in die Export-Datei und zurück */
+  function blobToData(b){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(b); }); }
+  async function dataToBlob(u){ var r = await fetch(u); return r.blob(); }
+  async function phExportAll(onStep){
+    var L = await phList(true), out = [];
+    for(var i = 0; i < L.length; i++){ if(onStep) onStep(i + 1, L.length); out.push({ name: L[i].name, day: L[i].day, data: await blobToData(await phBlob(L[i])) }); }
+    var n = await phNotes(); return { items: out, notes: n.notes || {}, kfa: n.kfa || {} };
+  }
+  async function phImportAll(P, onStep){
+    if(!P || !Array.isArray(P.items) || !P.items.length) return 0;
+    var uid = uidOf(); if(!uid) return 0;
+    var have = {}; (await phList(true)).forEach(function(p){ have[p.name] = 1; });
+    var todo = P.items.filter(function(x){ return x && x.name && x.data && /^[\w.-]+\.jpe?g$/i.test(x.name) && !have[x.name]; }), n = 0;
+    for(var i = 0; i < todo.length; i++){ if(onStep) onStep(i + 1, todo.length);
+      try{ await stor("POST", "object/photos/" + uid + "/" + todo[i].name, await dataToBlob(todo[i].data), "image/jpeg"); n++; }catch(_){} }
+    var N = await phNotes(); N.kfa = N.kfa || {}; var ch = false;
+    Object.keys(P.notes || {}).forEach(function(k){ if(!N.notes[k]){ N.notes[k] = P.notes[k]; ch = true; } });
+    Object.keys(P.kfa || {}).forEach(function(k){ if(!N.kfa[k]){ N.kfa[k] = P.kfa[k]; ch = true; } });
+    if(ch){ try{ await phSaveNotes(); }catch(_){} }
+    PH.list = null; phRefresh(); return n;
+  }
+  window.gymArcPhotos = { exportAll: phExportAll, importAll: phImportAll, isOpen: function(){ return !!PH.open; }, unlock: function(){ return pinDialog(); },
+    count: async function(){ try{ return (await phList()).length; }catch(_){ return 0; } },
+    upload: phUpload, html: function(){
     if(!sess) return "";
     setTimeout(phFill, 0);
     return '<div class="pcard gph"><div class="pc-h"><h3>Fortschrittsfotos</h3><span>' + '<label class="pill-btn" data-gph="add">+ Foto<input type="file" id="gphIn" accept="image/*" style="display:none"></label></span></div>' +

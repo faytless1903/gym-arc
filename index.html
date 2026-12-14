@@ -1578,9 +1578,10 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
 .sx-none{text-align:center;padding:84px 30px 0}.sx-none svg{width:60px;height:60px;color:var(--faint);margin-bottom:14px}.sx-none b{display:block;font-size:20px}.sx-none p{color:var(--muted);font-size:15px;line-height:1.4;margin:6px 0 0}
 </style>
 <style id="design167">
-/* 5 – Dunkelmodus: gewählte Segment-Fläche heller als die Schiene */
-[data-theme="dark"] .rng button.on{background:#636366;color:#fff;box-shadow:none}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rng button.on{background:#636366;color:#fff;box-shadow:none} }
+/* Umschalter: gewählter Reiter blau getönt (Option B, 14.12.) */
+.rng button.on,.rng.nu-tabs button.on{background:var(--accent-soft);color:var(--accent-fill);box-shadow:none}
+[data-theme="dark"] .rng button.on,[data-theme="dark"] .rng.nu-tabs button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rng button.on,:root:not([data-theme="light"]) .rng.nu-tabs button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)} }
 /* 10 – Hinweis beim ersten Öffnen neutral */
 .nu-hint.first{background:var(--tile);color:var(--ink)}
 /* 4 – Ernährung: Ring + Mahlzeiten als Liste */

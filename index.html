@@ -210,6 +210,8 @@ body.has-resume .tabbar::before{height:24px}
 .has-dock .sheet-scroll{padding-bottom:20px;margin-bottom:calc(var(--safe-b) + 88px)}
 .has-dock.has-next .sheet-scroll{padding-bottom:20px;margin-bottom:calc(var(--safe-b) + 156px)}
 #dockNext .next-btn{pointer-events:auto;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Übungsblatt: „Letztes Mal“ und Verlaufsdiagramm erst zeichnen, wenn sie ins Bild gescrollt werden – Öffnen geht schneller */
+.ex-late{content-visibility:auto;contain-intrinsic-size:auto 260px}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 0}
 .sheet-top{display:flex;justify-content:flex-end;align-items:center;padding:12px 20px 4px;min-height:54px;gap:12px}
 .link{color:var(--accent);font-size:17px;font-weight:600}
@@ -2552,7 +2554,7 @@ function workoutCompare(h){
 const histEditable = h => !!h && !h.imported && todayKey(new Date(h.start))===todayKey();
 function histEditSave(id){
   const h=S.history.find(x=>x.id===id); if(!histEditable(h)) return;
-  let bad=false;
+  let bad=false; const before=JSON.stringify(h.exercises.map(e=>e.sets.map(s=>[s.kg,s.reps])));
   document.querySelectorAll("#histsheet [data-he]").forEach(el=>{ const [ei,si,k]=el.dataset.he.split(":"); const s=h.exercises[+ei] && h.exercises[+ei].sets[+si]; if(!s) return;
     const v=num(el.value); if(k==="reps"){ s.reps = v>0 ? Math.round(v) : 0; } else s.kg = v==null||v===""? 0 : Math.max(0, +v); });
   // Bewertung neu berechnen (gegen die Trainings davor)
@@ -2560,7 +2562,10 @@ function histEditSave(id){
     // gewählte Variante (z. B. Latzug Untergriff) wie im Training berücksichtigen, sonst zählt die Übung als nicht gemacht
     const pick={}; w.exercises.forEach(e=>{ if(e.alt && h.exercises.some(x=>x.exId===e.alt)) pick[e.id]=1; });
     const a={workoutId:h.workoutId, pick, ex:{}}; applyPick(w, pick).exercises.forEach(e=>{ const he=h.exercises.find(x=>x.exId===e.id); a.ex[e.id]={sets:(he?he.sets.filter(s=>!s.warm):[]).map(s=>({done:true, kg:s.kg, reps:s.reps}))}; });
-    try{ const sc=scoreSession(a); if(sc) h.score=sc; }finally{ S.history.splice(i,0,h); } } }catch(_){}
+    const changed = JSON.stringify(h.exercises.map(e=>e.sets.map(s=>[s.kg,s.reps])))!==before;
+    // Nur bei echten Änderungen neu bewerten. Den Erfüllungsgrad (übersprungene/fehlende Sätze, Plan von damals) vom Original übernehmen –
+    // der Plan kann sich inzwischen geändert haben, und übersprungene Sätze stehen nicht im Verlauf.
+    try{ if(changed){ const sc=scoreSession(a); if(sc){ const o=h.score; if(o && o.V!=null){ sc.V=o.V; sc.score=Math.round(0.4*o.V+0.3*sc.Q+0.3*sc.P); } h.score=sc; } } }finally{ S.history.splice(i,0,h); } } }catch(_){}
   try{ kpHide(false); }catch(_){} h.edited=Date.now(); delete PR_CACHE[h.id];
   persist(); pushHistory(h); UI.histEdit=null; histRerender(h.id); try{ bgRender(); }catch(_){} toast("Training gespeichert");
 }
@@ -2865,7 +2870,7 @@ function _renderEx(){
   if(last){
     const d = new Date(last.h.start);
     const ls = last.e.sets.filter(s=>!s.warm);
-    prev = `<div class="prev"><div class="pv-h"><span>Letztes Mal</span><em>${WEEKDAYS[d.getDay()]} · ${relDay(d)}</em></div>
+    prev = `<div class="prev ex-late"><div class="pv-h"><span>Letztes Mal</span><em>${WEEKDAYS[d.getDay()]} · ${relDay(d)}</em></div>
       ${ls.map((s,i)=>`<div class="pv-r"><span>Satz ${i+1}</span><b>${fmtNum(s.kg??0)}<small>kg</small> <i>×</i> ${s.reps??0}<small>Wdh</small></b></div>`).join("")}</div>`;
   }
   $("exsheet").innerHTML = `
@@ -2887,7 +2892,7 @@ function _renderEx(){
         ${ai!==-1 ? `<div class="skip-row"><button data-act="skipSet">Satz überspringen</button>${x.sets.filter(s=>!s.done).length>1?`<button data-act="skipEx">Übung überspringen</button>`:""}</div>` : ""}
       </div>
       ${prev}
-      ${exSessions(exId).length>=2? `<div class="prev"><div class="prev-t rng-h">Verlauf${rangeToggle(exId, UI.rangeSheet||"4w", "sheet")}</div>${exChartBlock(exId,true,UI.rangeSheet||"4w")}</div>`:""}
+      ${exSessions(exId).length>=2? `<div class="prev ex-late"><div class="prev-t rng-h">Verlauf${rangeToggle(exId, UI.rangeSheet||"4w", "sheet")}</div>${exChartBlock(exId,true,UI.rangeSheet||"4w")}</div>`:""}
 
     </div>`;
 }
@@ -2907,7 +2912,14 @@ function stepModal(id){ const e=exDef(id)||{id}; const own=(S.settings.steps||{}
     <div id="stepList" style="margin-top:12px;${cur==="list"?"":"display:none"}"><label class="nu-f"><span>Alle möglichen Gewichte, mit Komma oder Leerzeichen getrennt</span><div><input id="stepIn" data-native inputmode="text" value="${L&&L.length?L.map(fmtNum).join("; "):""}" placeholder="z. B. 5; 12; 19; 26; 33"><em>kg</em></div></label>
     <button class="m-btn pri" data-act="stepList" data-id="${id}" style="margin-top:10px">Speichern</button></div>
     <p class="nu-hint" style="margin-top:12px">Automatisch: 2,5 kg bei Kurzhanteln, sonst 5 kg – bis du Zwischengewichte (z. B. 62,5) einträgst.</p>`); }
-function stepSave(){ try{ localStorage.setItem(LS_KEY+"-setlocal","1"); }catch(_){} saveLocal(); saveSettingsRemote(); if(UI.ex) renderEx(); }
+function stepSave(id){ try{ localStorage.setItem(LS_KEY+"-setlocal","1"); }catch(_){} saveLocal(); saveSettingsRemote();
+  // laufendes Training: Empfehlung neu berechnen und noch offene Sätze auf die neue Stufe bringen (vorher erst nach Neuöffnen)
+  try{ const a=S.active, e=a && id && (AW(a)||{exercises:[]}).exercises.find(x=>x.id===id), x=e && a.ex[id];
+    if(e && x){ a.base=a.base||{}; const r=baselineRec(e); if(r) a.base[id]=r;
+      if(a.ai && a.ai.items && a.ai.items[id]) delete a.ai.items[id];   // Empfehlung (Gewicht + Begründung) passte zur alten Stufe → mit neuer Stufe neu nach Regeln
+      const rec=recFor(id); x.sets.forEach(s=>{ if(s.done||s.skip) return; s.kg = rec && rec.kg!=null ? rec.kg : (num(s.kg)? snapW(e, num(s.kg)) : s.kg); });
+      persist(); } }catch(_){}
+  if(UI.ex) renderEx(); }
 function stackOf(e){ const id=e&&e.id; const own=(S.settings.stacks||{})[id]; if(Array.isArray(own)&&own.length) return own; return (isOwner() && (id==="bfw"||id==="bfr")) ? PEC_STACK : null; }   // Butterfly-Stufen gelten nur für Philipps Gym
 // mode: "near" | "up" (> ref) | "down" (< ref)
 function snapStack(e, v, mode="near", ref=v){ const L=stackOf(e); if(!L) return v;
@@ -2933,7 +2945,7 @@ const STEP = e => {
   if(!isFinite(st)) return e.equip==="Kurzhanteln" ? 2.5 : (e.equip==="Kabelzug" ? 5 : 2.5);
   return Math.min(10, Math.max(1, st));
 };
-function nextUp(e, w){ if(stackOf(e)) return snapStack(e, w, "up", w); const st=STEP(e); const above=usedWeights(e.id).filter(x=>x>w+0.01 && x<=w*1.15+0.01); const plain=Math.round((w+st)*100)/100; return above.length? Math.min(above[0], plain) : plain; }
+function nextUp(e, w){ if(stackOf(e)) return snapStack(e, w, "up", w); const st=STEP(e); const above=usedWeights(e.id).filter(x=>x>w+0.01 && x<=w*1.15+0.01); const plain=Math.round((Math.floor(w/st+1e-9)*st+st)*100)/100; return above.length? Math.min(above[0], plain) : plain; }
 const roundTo = (v,st) => Math.round(v/st)*st;
 const floorTo = (v,st) => Math.floor(v/st+1e-9)*st;
 function lastNFor(exId, n){
@@ -3282,7 +3294,7 @@ function renderTimerPanel(){
       <circle id="ringArc" cx="115" cy="115" r="100" stroke="${running?"var(--accent)":"var(--ink)"}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>
       <div class="big"><b id="ringTxt" data-state="${running?"run":"idle"}">${running?fmtTime(Math.ceil(left)):(left!=null?"0:00":fmtTime(curRest()))}</b><span>${running?"Satzpause":(left!=null?"Pause vorbei":"Pausentimer")}</span></div></div>
     <div class="t-row"><button data-act="rest" data-d="-15">−15 s</button>${running?`<button class="pri" data-act="restStop">Überspringen</button>`:`<button class="pri" data-act="restStart">Starten</button>`}<button data-act="rest" data-d="15">+15 s</button></div>
-    <div class="note" style="margin-top:18px">${curEx()?`Pausenzeit für ${esc(curEx().name)}`:"Standard-Pausenzeit"}</div>
+    <div class="note" style="margin-top:18px">${curEx()?`Pausenzeit für ${esc(curEx().name)} · gilt dauerhaft`:"Standard-Pausenzeit"}</div>
     <div class="presets">${[60,90,120,150,180].map(s=>`<button class="${curRest()===s?"on":""}" data-act="restDefault" data-s="${s}">${fmtTime(s)}</button>`).join("")}</div>`;
 }
 function openTimer(){ UI.timerOpen=true; renderTimerPanel(); $("tpanel").classList.add("open"); $("scrim3").classList.add("open"); }
@@ -3580,7 +3592,8 @@ function renderBody(){
       <div><b>${fmtNum(Math.round(a*10)/10)}<small class="uu">kg</small></b><span>Ø 7 Tage</span></div>
       <div><b class="${rateCls}">${rate}</b><span>${rateNote}</span></div></div>
       ${bodyForecast()}
-      <div class="bfoot">Seit ${sDate(first.d)}: ${(last.kg-first.kg>0?"+":"")+fmtNum(Math.round((last.kg-first.kg)*10)/10)} kg. Maßgeblich ist der 7-Tage-Schnitt.</div>`;
+      <div class="bfoot">${(()=>{ const cs=cutStats(); if(cs){ const v=Math.round(-cs.lost*10)/10; return `Seit Cut-Start (${sDate(cs.c.start)}): ${v>0?"+":v<0?"−":"±"}${fmtNum(Math.abs(v))} kg im 7-Tage-Schnitt – gleiche Rechnung wie die Cut-Karte.`; }
+        const d0=Math.round((a-first.kg)*10)/10; return `Seit ${sDate(first.d)}: ${d0>0?"+":d0<0?"−":"±"}${fmtNum(Math.abs(d0))} kg (7-Tage-Schnitt heute ggü. erstem Eintrag).`; })()}</div>`;
   }
   return `<div class="pcard">
     <div class="pc-h"><h3>Körpergewicht</h3></div>
@@ -4523,7 +4536,12 @@ function dayTotals(k){
 }
 function nuTargets(){ const r=nuCalc(NU()); return r? {kcal:r.kcal, p:r.protein, c:r.carbs, f:r.fat} : null; }
 /* Tagesziel inkl. Bewegungsausgleich aus Apple Health – überall gleich (Tracking, Details, Coach) */
-function dayTargets(k){ const T=nuTargets(); if(!T) return null; let HB=null; try{ HB=window.gymArcHealth ? window.gymArcHealth.day(k||todayKey()) : null; }catch(_){}
+function dayTargets(k){ k=k||todayKey(); const d=(S.food||{})[k], today=todayKey(); let T;
+  // Vergangene Tage behalten ihr Ziel von damals (sonst ändert ein neues Gewicht rückwirkend das Ziel von gestern)
+  if(k<today && d && d.tgt) T={...d.tgt};
+  else { T=nuTargets(); if(!T) return null;
+    if(k===today && d && STD_OK){ const b={kcal:T.kcal,p:T.p,c:T.c,f:T.f}; if(!d.tgt || ["kcal","p","c","f"].some(m=>d.tgt[m]!==b[m])){ d.tgt=b; clearTimeout(dayTargets.t); dayTargets.t=setTimeout(()=>{ try{ saveFoodDay(k); }catch(_){} }, 1500); } } }
+  let HB=null; try{ HB=window.gymArcHealth ? window.gymArcHealth.day(k||todayKey()) : null; }catch(_){}
   if(HB && HB.bonus){ T.kcal+=HB.bonus; T.c=Math.max(0, Math.round(T.c+HB.bonus/4)); T.bonus=HB.bonus; } return T; }
 /* Eiweiß-Lücke: passende Kombination aus Favoriten, Standard-Mahlzeiten und zuletzt Gegessenem */
 /* Kalorien-Woche: 7 Tage bis zum gewählten Tag, Ziellinie, Schnitt der erfassten Tage */
@@ -6743,7 +6761,7 @@ document.addEventListener("click", ev=>{
     case "rest": adjustRest(+b.dataset.d); renderTimerPanel(); break;
     case "restStart": ensureAudio(); startRest(); renderTimerPanel(); break;
     case "restStop": stopRest(); closeTimer(); break;
-    case "restDefault": { const ce=curEx(); if(ce) setExRest(ce.id, +b.dataset.s); else { S.settings.rest=+b.dataset.s; try{localStorage.setItem(LS_KEY+"-setlocal","1")}catch(e){} saveLocal(); saveSettingsRemote(); } }
+    case "restDefault": { const ce=curEx(); if(ce){ setExRest(ce.id, +b.dataset.s); toast(`Pause für ${ce.name}: ab jetzt ${fmtTime(+b.dataset.s)} – auch in künftigen Trainings`); } else { S.settings.rest=+b.dataset.s; try{localStorage.setItem(LS_KEY+"-setlocal","1")}catch(e){} saveLocal(); saveSettingsRemote(); } }
       updateFab();
       renderTimerPanel(); if(UI.ex) renderEx(); break;
     case "finishAsk": finishAsk(); break;
@@ -6851,11 +6869,11 @@ document.addEventListener("click", ev=>{
       document.querySelectorAll('[data-act=stepSet]').forEach(x=>x.classList.toggle("on", x===b));
       if(k==="list"){ const l=$("stepList"); if(l) l.style.display=""; const i=$("stepIn"); if(i) i.focus(); break; }
       delete S.settings.stacks[id]; if(k==="auto") delete S.settings.steps[id]; else S.settings.steps[id]=+k;
-      stepSave(); closeModal(); toast(k==="auto"?"Stufe: automatisch":"Stufe: "+fmtNum(+k)+" kg"); break; }
+      stepSave(id); closeModal(); toast(k==="auto"?"Stufe: automatisch":"Stufe: "+fmtNum(+k)+" kg"); break; }
     case "stepList": { const id=b.dataset.id; const v=[...new Set(String(($("stepIn")||{}).value||"").split(/[;\s]+|,(?!\d)/).map(x=>num(x)).filter(x=>x>0))].sort((a,c)=>a-c);
       if(v.length<2){ toast("Mindestens zwei Gewichte eintragen"); break; }
       S.settings.stacks=S.settings.stacks||{}; S.settings.steps=S.settings.steps||{}; S.settings.stacks[id]=v; delete S.settings.steps[id];
-      stepSave(); closeModal(); toast(v.length+" Gewichtsstufen gespeichert"); break; }
+      stepSave(id); closeModal(); toast(v.length+" Gewichtsstufen gespeichert"); break; }
     case "stFail": { const n=NU(); n.fail = b.dataset.k==="1"; saveNutri(); document.querySelectorAll('[data-act=stFail]').forEach(x=>x.classList.toggle("on", x===b)); break; }
     case "refSave": { const e=UI.foodEdit; if(!e) break; const g=id=>{ const el=$("fe_"+id); return el? el.value : ""; };
       const it={name:g("name").trim()||e.it.name||"Mahlzeit", kcal:Math.round(num(g("kcal"))||0), p:Math.round(num(g("p"))||0), c:Math.round(num(g("c"))||0), f:Math.round(num(g("f"))||0)};

@@ -905,8 +905,10 @@
   /* ---------- Apple Health: Schritte + aktive Kalorien (kommen per Kurzbefehl an die Funktion "health") ---------- */
   var HL = { data: null, at: 0 };
   async function hlLoad(force){
-    if(!sess) return null; if(HL.data && !force && Date.now() - HL.at < 60000) return HL.data;
-    try{ var rows = await rest("GET", "?select=data&id=eq.health"); var d = rows && rows[0] && rows[0].data; var changed = JSON.stringify(d) !== JSON.stringify(HL.data); HL.data = d || null; HL.at = Date.now();
+    if(!sess) return null; if(!force && Date.now() - HL.at < 60000) return HL.data;
+    // Ohne Health-Daten ist d leer: vorher galt das bei jedem Laden als „geändert“ → renderHome → day() → hlLoad … (Endlosschleife,
+    // die den Ernährung-Tab ständig neu aufbaute; Tipps auf die Reiter gingen dabei verloren). Jetzt: leer = null, höchstens 1× pro Minute laden.
+    try{ HL.at = Date.now(); var rows = await rest("GET", "?select=data&id=eq.health"); var d = (rows && rows[0] && rows[0].data) || null; var changed = JSON.stringify(d) !== JSON.stringify(HL.data); HL.data = d; HL.at = Date.now();
       if(changed){ try{ if(UI.tab === "nutrition" && typeof renderHome === "function" && !document.querySelector("#modal.open")) renderHome(); }catch(_){} } }catch(_){}
     return HL.data;
   }

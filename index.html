@@ -2293,6 +2293,11 @@ function navPush(g, dir){ if(!g) return; const h=$("home"), W=window.innerWidth,
     h.animate([{transform:"translateX(-28%)",filter:"brightness(.72)"},{transform:"none",filter:"brightness(1)"}],{duration:D,easing:E});
     const a=g.animate([{transform:"none"},{transform:`translateX(${W}px)`}],{duration:D,easing:E,fill:"forwards"}); a.onfinish=end; a.oncancel=end; }
   setTimeout(end, D+300); }
+/* Finger auf dem Bildschirm? – Neuaufbau bis nach dem Klick verschieben, damit iOS den Tipp nicht verwirft */
+const PTR={down:false, q:[], after(f){ this.q.push(f); clearTimeout(this.t); this.t=setTimeout(()=>{ this.down=false; this.run(); },900); }, run(){ const q=this.q; this.q=[]; q.forEach(f=>{ try{ f(); }catch(_){} }); }};
+addEventListener("pointerdown", ()=>{ PTR.down=true; }, true);
+addEventListener("pointerup", ()=>{ PTR.down=false; setTimeout(()=>PTR.run(), 60); }, true);
+addEventListener("pointercancel", ()=>{ PTR.down=false; setTimeout(()=>PTR.run(), 60); }, true);
 function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._noAnim){ renderHome._noAnim=false; renderHome._anim=false; } if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
 // Laufendes Training eines gelöschten Splits verwerfen – sonst stürzt die App beim Antippen ab
 function activeOrphanFix(){ if(!S.active || !CLOUD_LOADED || typeof W!=="function" || AW(S.active)) return false;
@@ -4491,10 +4496,15 @@ function nuShrink(file){
 }
 document.addEventListener("change", ev=>{
   if(ev.target.id==="nuPhoto"){ const f=ev.target.files && ev.target.files[0]; ev.target.value=""; nuPhotoAnalyze(f); }
-  if(ev.target.dataset && ev.target.dataset.nu){ const n=NU(); const k=ev.target.dataset.nu; const v=num(ev.target.value);
+  if(ev.target.dataset && ev.target.dataset.nu){ const n=NU(); const k=ev.target.dataset.nu; const v=num(ev.target.value); const before=n[k];
     n[k] = (v==null||v==="") ? (["targetKg","targetKfa","kfa","bulkKg"].includes(k)? null : n[k]) : +v;
+    // Nichts geändert → nicht neu aufbauen (sonst geht ein gleichzeitiger Tipp, z. B. auf einen Reiter, auf dem iPhone verloren)
+    if(n[k]===before) return;
     if(k==="kfa"){ n.kfaSrc = n.kfa==null? null : "manuell"; n.kfaDate=Date.now(); }
-    saveNutri(); setTimeout(()=>{ const a=document.activeElement && document.activeElement.dataset && document.activeElement.dataset.nu; keepScrollHome(renderHome); if(a){ const el=document.querySelector(`[data-nu="${a}"]`); if(el) el.focus(); } },0); }
+    saveNutri();
+    const redraw=()=>{ const a=document.activeElement && document.activeElement.dataset && document.activeElement.dataset.nu; keepScrollHome(renderHome); if(a){ const el=document.querySelector(`[data-nu="${a}"]`); if(el) el.focus(); } };
+    // Liegt gerade ein Finger auf dem Bildschirm, erst nach dem Loslassen (und dem Klick) neu aufbauen
+    if(PTR.down) PTR.after(redraw); else setTimeout(redraw,0); }
 });
 
 /* ================= Cut-Phase ================= */

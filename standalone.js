@@ -70,7 +70,8 @@
     try{ r = await fetch(BASE + "/auth/v1/" + path, { method:"POST", headers:{ apikey: KEY, "Content-Type":"application/json" }, body: JSON.stringify(body) }); }
     catch(e){ throw E("unavailable", "Keine Verbindung"); }
     var d = {}; try{ d = await r.json(); }catch(_){}
-    if(!r.ok) throw E(r.status === 429 ? "rate_limited" : "auth", d.msg || d.error_description || d.message || ("Fehler " + r.status));
+    // Serverfehler (5xx) sind kein Anmeldeproblem: Sitzung behalten und später erneut versuchen (vorher wurde man abgemeldet)
+    if(!r.ok) throw E(r.status === 429 ? "rate_limited" : r.status >= 500 ? "unavailable" : "auth", d.msg || d.error_description || d.message || ("Fehler " + r.status));
     return d;
   }
   var refreshing = null;

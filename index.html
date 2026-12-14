@@ -1595,6 +1595,16 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
 .ck-seg button.on{background:var(--accent-soft);color:var(--accent-fill);border-bottom:0}
 [data-theme="dark"] .ck-seg button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .ck-seg button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)} }
+/* Kopfleiste beim Scrollen + Tab-Leiste als Milchglas mit Haarlinie (14.12., iOS-Design-Check 5A) */
+#navbar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;height:calc(var(--safe-t) + 52px);z-index:5;pointer-events:none;
+  background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:0 .5px 0 var(--line);opacity:0;transition:opacity .22s ease}
+#navbar.on{opacity:1}
+#navbar b{position:absolute;left:110px;right:110px;bottom:0;line-height:44px;text-align:center;font-size:17px;font-weight:700;letter-spacing:-.2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .25s cubic-bezier(.32,.72,0,1)}
+#navbar.on b{opacity:1;transform:none}
+body.ob-mode #navbar{display:none}
+.tabbar{background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 -.5px 0 var(--line)}
+.tabbar::before{display:none}
 /* Übergänge (14.12.): Geist der alten Seite beim Tab-Wechsel, gleitende Reiter-Linie */
 .nav-ghost{position:fixed;z-index:3;pointer-events:none;background:var(--bg);overflow:hidden;height:100dvh}
 .rng.nu-tabs:not(.fv-seg){position:relative}
@@ -1671,6 +1681,7 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
   <div class="scrim lvl3" id="scrim3"></div>
   <section class="timer-panel" id="tpanel"></section>
 
+  <div id="navbar" aria-hidden="true"><b></b></div>
   <div class="modal" id="modal"><div class="modal-box" id="modalbox"></div></div>
   <div class="toast" id="toast" style="display:none"></div>
 </div>
@@ -2278,7 +2289,25 @@ function segAnim(prev, act){ if(RM()) return; const btn=document.querySelector(`
   const bar=btn.closest(".rng.nu-tabs,.ck-seg"); const root=$("home").firstElementChild; if(!bar||!root) return;
   let n=bar; const list=[]; while(n && n!==root){ let s=n.nextElementSibling; while(s){ list.push(s); s=s.nextElementSibling; } n=n.parentElement; }
   list.forEach(el=>{ if(el.animate) el.animate([{opacity:.2,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.32,.72,0,1)"}); }); }
-function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._noAnim){ renderHome._noAnim=false; renderHome._anim=false; } if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
+
+/* Verlauf öffnen/zurück wie iOS-Push: neue Seite schiebt von rechts herein, alte rückt 28 % nach links und dunkelt ab */
+function navPush(g, dir){ if(!g) return; const h=$("home"), W=window.innerWidth, E="cubic-bezier(.32,.72,0,1)", D=380;
+  document.body.appendChild(g); g.style.overflow="hidden";
+  const end=()=>{ g.remove(); h.style.position=h.style.zIndex=""; };
+  if(dir>0){ g.style.zIndex=1; h.style.position="relative"; h.style.zIndex=2;
+    g.animate([{transform:"none",filter:"brightness(1)"},{transform:"translateX(-28%)",filter:"brightness(.72)"}],{duration:D,easing:E,fill:"forwards"});
+    const a=h.animate([{transform:`translateX(${W}px)`,boxShadow:"-8px 0 24px rgba(0,0,0,.35)"},{transform:"none",boxShadow:"-8px 0 24px rgba(0,0,0,0)"}],{duration:D,easing:E}); a.onfinish=end; a.oncancel=end; }
+  else { g.style.zIndex=3; g.style.boxShadow="-8px 0 24px rgba(0,0,0,.35)";
+    h.animate([{transform:"translateX(-28%)",filter:"brightness(.72)"},{transform:"none",filter:"brightness(1)"}],{duration:D,easing:E});
+    const a=g.animate([{transform:"none"},{transform:`translateX(${W}px)`}],{duration:D,easing:E,fill:"forwards"}); a.onfinish=end; a.oncancel=end; }
+  setTimeout(end, D+300); }
+/* Kopfleiste beim Scrollen: Milchglas mit kleinem Titel (wie große Titel in iOS) */
+function navBarUpd(){ const nb=$("navbar"); if(!nb) return; const t=document.querySelector("#home .h-title");
+  const on=!!t && !document.querySelector("#modal.open") && window.scrollY > t.offsetTop + t.offsetHeight - 24;
+  if(t){ const tx=t.textContent.trim(); if(nb.firstChild.textContent!==tx) nb.firstChild.textContent=tx; }
+  if(nb.classList.contains("on")!==on) nb.classList.toggle("on", on); }
+window.addEventListener("scroll", ()=>{ try{ navBarUpd(); }catch(_){} }, {passive:true});
+function renderHome(){ renderHomeInner(); try{ homeAnims(); }catch(_){} if(renderHome._noAnim){ renderHome._noAnim=false; renderHome._anim=false; } try{ navBarUpd(); }catch(_){} if(renderHome._anim){ renderHome._anim=false; const c=$("home").firstElementChild; if(c){ c.classList.remove("v-in"); void c.offsetWidth; c.classList.add("v-in"); } } }
 // Laufendes Training eines gelöschten Splits verwerfen – sonst stürzt die App beim Antippen ab
 function activeOrphanFix(){ if(!S.active || !CLOUD_LOADED || typeof W!=="function" || AW(S.active)) return false;
   S.active=null; persist(); try{ document.body.classList.toggle("has-resume", false); }catch(_){} try{ renderResume(); }catch(_){} try{ updateFab(); }catch(_){} return true; }
@@ -6789,7 +6818,9 @@ document.addEventListener("click", ev=>{
   const act=b.dataset.act;
   const a=S.active;
   switch(act){
-    case "tab": { const ch=UI.tab!==b.dataset.tab; const ghost=ch? navGhost() : null; UI.tab=b.dataset.tab; if(ch) UI._bcDraw=true; window.scrollTo(0,0); if(ch) renderHome._noAnim=true; renderHome(); if(ch){ navFadeOut(ghost); tabBounce(); } break; }
+    case "tab": { const from=UI.tab, to=b.dataset.tab, ch=from!==to; const ghost=ch? navGhost() : null; UI.tab=to; if(ch) UI._bcDraw=true; window.scrollTo(0,0); if(ch) renderHome._noAnim=true; renderHome();
+      if(ch){ const push = from==="train"&&to==="history" ? 1 : from==="history"&&to==="train"&&!b.closest(".tabbar") ? -1 : 0;
+        if(push) navPush(ghost, push); else { navFadeOut(ghost); tabBounce(); } } navBarUpd(); break; }
     case "delAsk": ev.stopPropagation(); {
       const h=S.history.find(x=>x.id===b.dataset.id); if(!h) break; const d=new Date(h.start);
       modal(`<h3>Training löschen?</h3><p>${esc(h.name)} vom ${sDate(d)} wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</p>

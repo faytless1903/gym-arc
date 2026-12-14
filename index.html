@@ -1582,6 +1582,9 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
 .rng button.on,.rng.nu-tabs button.on{background:var(--accent-soft);color:var(--accent-fill);box-shadow:none}
 [data-theme="dark"] .rng button.on,[data-theme="dark"] .rng.nu-tabs button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rng button.on,:root:not([data-theme="light"]) .rng.nu-tabs button.on{background:color-mix(in srgb,var(--accent-fill) 30%,#0B0D12);color:color-mix(in srgb,var(--accent-fill) 50%,#fff)} }
+/* Reiter (Ziele/Tracking/Essen, Fortschritt): Chips ohne Schiene (Option E, 14.12.) */
+.rng.nu-tabs:not(.fv-seg){background:transparent;gap:8px;padding:0;justify-content:flex-start;box-shadow:none}
+.rng.nu-tabs:not(.fv-seg) button{flex:0 0 auto;padding:9px 16px;min-height:40px;border-radius:999px}
 /* 10 – Hinweis beim ersten Öffnen neutral */
 .nu-hint.first{background:var(--tile);color:var(--ink)}
 /* 4 – Ernährung: Ring + Mahlzeiten als Liste */

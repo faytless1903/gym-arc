@@ -1577,6 +1577,30 @@ body.pushed .tabbar,body.pushed .gear,body.pushed .coach-btn{transition:opacity 
 /* Einkauf leer */
 .sx-none{text-align:center;padding:84px 30px 0}.sx-none svg{width:60px;height:60px;color:var(--faint);margin-bottom:14px}.sx-none b{display:block;font-size:20px}.sx-none p{color:var(--muted);font-size:15px;line-height:1.4;margin:6px 0 0}
 </style>
+<style id="design167">
+/* 5 – Dunkelmodus: gewählte Segment-Fläche heller als die Schiene */
+[data-theme="dark"] .rng button.on{background:#636366;color:#fff;box-shadow:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rng button.on{background:#636366;color:#fff;box-shadow:none} }
+/* 10 – Hinweis beim ersten Öffnen neutral */
+.nu-hint.first{background:var(--tile);color:var(--ink)}
+/* 4 – Ernährung: Ring + Mahlzeiten als Liste */
+.fd-ring{display:flex;align-items:center;gap:18px}
+.fd-ring svg{width:132px;height:132px;flex-shrink:0}
+.fd-ring .rg-c{position:relative;width:132px;height:132px}
+.fd-ring .rg-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fd-ring .rg-t b{font-size:28px;font-weight:800;color:var(--ink);line-height:1}.fd-ring .rg-t span{font-size:12px;color:var(--muted);margin-top:4px}
+.fd-ring .rg-m{flex:1;display:flex;flex-direction:column;gap:10px}
+.fd-list{padding:4px 0;margin-top:12px}
+.fd-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;text-align:left;border-bottom:.5px solid var(--line);cursor:pointer}
+.fd-row:last-child{border-bottom:0}
+.fd-row .fr-ic{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fd-row .fr-ic svg{width:19px;height:19px}
+.fd-row .fr-t{flex:1;min-width:0}.fd-row .fr-t b{display:block;font-weight:700;color:var(--ink)}
+.fd-row .fr-t span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-row .fr-k{font-weight:700;color:var(--ink);white-space:nowrap}
+.fd-row .fr-add{width:32px;height:32px;border-radius:50%;background:var(--accent-fill);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:500;flex-shrink:0;position:relative}
+.fd-row .fr-add::after{content:"";position:absolute;inset:-6px}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-t"><i class="sp-h"></i><i class="sp-l"></i><i class="sp-r"></i></div></div>
@@ -2189,13 +2213,16 @@ function homeAnims(){
   // Gewichtsdiagramm
   if(UI._bcDraw){ const av=home.querySelector(".bc-avg"); if(av){ UI._bcDraw=false; if(!reduce) av.closest("svg").classList.add("bc-draw"); } else if(UI.tab!=="progress") UI._bcDraw=false; }
   // Tracking
-  const kb=home.querySelector(".fd-kcal b"), sum=kb && kb.closest(".fd-sum");
+  const kb=home.querySelector(".fd-kcal b, .rg-t b"), sum=kb && kb.closest(".fd-sum");
   if(!kb || !sum){ return; }
   const day=UI.foodDay||todayKey(), raw=kb.textContent.trim(), val=(raw.startsWith("+")?-1:1)*parseInt(raw.replace(/[^0-9]/g,""),10);
   const bars=[...sum.querySelectorAll(".fb-t i")], ws=bars.map(i=>i.style.width);
-  const prev=UI._trk; UI._trk={day, val, ws};
+  const prev=UI._trk; UI._trk={day, val, ws, ao:(sum.querySelector(".rg-arc")||{getAttribute(){return null}}).getAttribute("stroke-dashoffset")};
   if(reduce || !prev || prev.day!==day || (prev.val===val && prev.ws.join()===ws.join())) return;
+  const arc=sum.querySelector(".rg-arc"), ao=arc&&arc.getAttribute("stroke-dashoffset");
+  if(arc && prev.ao!=null){ arc.style.transition="none"; arc.setAttribute("stroke-dashoffset",prev.ao); }
   bars.forEach((i,k)=>{ if(prev.ws[k]!=null) i.style.width=prev.ws[k]; }); void sum.offsetWidth; sum.classList.add("trk-anim"); bars.forEach((i,k)=>i.style.width=ws[k]);
+  if(arc && ao!=null){ arc.style.transition="stroke-dashoffset .65s cubic-bezier(.2,.8,.2,1)"; arc.setAttribute("stroke-dashoffset",ao); }
   if(prev.val!==val){ const a=prev.val, b=val, t0=performance.now(), D=650;
     const fmt=v=>v>=0? Math.round(v).toLocaleString("de-DE") : "+"+Math.round(-v).toLocaleString("de-DE");
     const step=now=>{ if(!kb.isConnected) return; const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3); kb.textContent=fmt(a+(b-a)*e); if(p<1) requestAnimationFrame(step); };
@@ -4279,7 +4306,7 @@ function renderNutrition(){
   const angaben=`<details class="pcard nu-adj" ${missing?"open":""}><summary><h3>Angaben anpassen</h3><span>${[(NU_GOAL.find(g=>g.k===goal)||{}).l, n.kfa!=null?`${fmtNum(n.kfa)} % KFA`:null, goal==="cut"&&n.targetKfa!=null?`Ziel ${fmtNum(n.targetKfa)} %`:null, goal==="cut"?(NU_RATE.find(a=>a.k===n.rate)||{}).l:null, goal==="bulk"?(NU_BULK.find(a=>a.k===(n.bulk||"mod"))||{}).l:null].filter(Boolean).join(" · ")}</span></summary>
       <div class="nu-l" style="margin-top:4px">Ziel</div>
       <div class="nu-seg">${NU_GOAL.map(g=>`<button class="${goal===g.k?"on":""}" data-act="nuSet" data-k="goal" data-v="${g.k}">${g.l}</button>`).join("")}</div>
-      ${missing&&!(n.height&&n.age&&n.sex)?`<div class="nu-hint warn">Trag Geschlecht, Größe und Alter ein, damit dein Bedarf berechnet werden kann.</div>`:""}
+      ${missing&&!(n.height&&n.age&&n.sex)?`<div class="nu-hint first">Für deinen Kalorienbedarf brauchen wir noch Geschlecht, Größe und Alter.</div>`:""}
       <div class="nu-grid">
         ${(()=>{ const has=bodySorted().length; return `<button class="nu-f nu-kgro" data-act="goWeight"><span>Gewicht${has?" · Ø 7 Tage":""}</span><div><b>${has?fmtNum(n.kg):"–"}</b><em>kg</em></div><small>${has?"Eintragen unter Fortschritt ›":"Unter Fortschritt eintragen ›"}</small></button>`; })()}
         ${field("kfa","Körperfett",n.kfa,"%")}
@@ -4590,17 +4617,13 @@ function renderTracking(){
   return `
     <div class="fd-nav"><button data-act="foodDay" data-d="-1" aria-label="Vortag">‹</button><div><b>${lbl}</b>${isToday?"":`<span>${sDate(dt)}</span>`}</div><button data-act="foodDay" data-d="1" ${isToday?"disabled":""} aria-label="Nächster Tag">›</button></div>
     <div class="pcard fd-sum">
-      ${T? `<div class="fd-kcal ${rest>=0?"ok":"over"}"><b>${rest>=0? rest.toLocaleString("de-DE") : "+"+(-rest).toLocaleString("de-DE")}</b><span>${rest>=0?"kcal übrig":"kcal über dem Ziel"}</span></div>
-        <div class="fb k fd-kbar"><div class="fb-t"><i class="${Math.round(t.kcal)>T.kcal?"over":""}" style="width:${Math.min(100,t.kcal/T.kcal*100)}%"></i></div><div class="fd-kof">${Math.round(t.kcal).toLocaleString("de-DE")} von ${T.kcal.toLocaleString("de-DE")} kcal gegessen</div>${HB?`<div class="fd-act">${HB.steps!=null?Number(HB.steps).toLocaleString("de-DE")+" Schritte":""}${HB.steps!=null&&HB.active!=null?" · ":""}${HB.active!=null?HB.active+" kcal aktiv":""}</div>`:""}</div>` : `<div class="nu-hint">Lege unter „Ziele“ dein Ziel fest, dann siehst du hier deinen Tagesstand.</div>${bar("Kalorien",t.kcal,null,"kcal","k")}`}
-      ${bar("Eiweiß",t.p,T&&T.p,"g","p")}
-      ${bar("Kohlenhydrate",t.c,T&&T.c,"g","c")}
-      ${bar("Fett",t.f,T&&T.f,"g","f")}
+      ${T? `<div class="fd-ring"><div class="rg-c">${(()=>{ const C=2*Math.PI*56, f=Math.min(1,t.kcal/T.kcal); return `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--tile)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="${Math.round(t.kcal)>T.kcal?"var(--bad)":"var(--accent-fill)"}" stroke-width="12" class="rg-arc" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 66 66)"/></svg>`; })()}<div class="rg-t"><b>${rest>=0? rest.toLocaleString("de-DE") : "+"+(-rest).toLocaleString("de-DE")}</b><span>${rest>=0?"kcal übrig":"kcal drüber"}</span></div></div><div class="rg-m">${bar("Eiweiß",t.p,T&&T.p,"g","p")}${bar("Kohlenhydrate",t.c,T&&T.c,"g","c")}${bar("Fett",t.f,T&&T.f,"g","f")}</div></div><div class="fd-kof" style="text-align:center;margin-top:10px">${Math.round(t.kcal).toLocaleString("de-DE")} von ${T.kcal.toLocaleString("de-DE")} kcal gegessen</div>${HB?`<div class="fd-act" style="text-align:center">${HB.steps!=null?Number(HB.steps).toLocaleString("de-DE")+" Schritte":""}${HB.steps!=null&&HB.active!=null?" · ":""}${HB.active!=null?HB.active+" kcal aktiv":""}</div>`:""}` : `<div class="nu-hint">Lege unter „Ziele“ dein Ziel fest, dann siehst du hier deinen Tagesstand.</div>${bar("Eiweiß",t.p,null,"g","p")}${bar("Kohlenhydrate",t.c,null,"g","c")}${bar("Fett",t.f,null,"g","f")}`}
       ${t.kcal>0?`<button class="fd-more" data-act="nuDetail">Alle Nährwerte ›</button>`:""}
     </div>
 
     <input type="file" id="foodPhoto" accept="image/*" style="display:none">
-    <div class="fd-meals">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
-      return `<button class="fd-meal" data-act="mealOpen" data-m="${m}"><span class="fd-ic fd-svg" aria-hidden="true">${svgIc(MEAL_ICON[m])}</span><b>${l}</b><em${mk?"":` class="fd-none"`}>${mk?Math.round(mk).toLocaleString("de-DE"):"+ Eintragen"}</em><span class="fd-k">${mk?"kcal":"&nbsp;"}${items.length>1?` · ${items.length} Einträge`:""}</span></button>`; }).join("")}</div>
+    <div class="pcard fd-list">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
+      return `<div class="fd-row" data-act="mealOpen" data-m="${m}"><span class="fr-ic">${svgIc(MEAL_ICON[m])}</span><div class="fr-t"><b>${l}</b><span>${items.length?items.map(i=>esc(i.name)).join(", "):"Noch nichts eingetragen"}</span></div>${mk?`<span class="fr-k">${Math.round(mk).toLocaleString("de-DE")} kcal</span>`:""}<span class="fr-add" data-act="mealOpen" data-m="${m}">+</span></div>`; }).join("")}</div>
     ${T ? `<div style="margin-top:12px">${kcalWeek(k, T)}</div>` : ""}`;
 }
 
@@ -6216,7 +6239,7 @@ function renderOnboarding(){
   return `<div class="home ob">
     <div class="h-title">Gym Arc</div>
     <div class="h-sub">Willkommen! Importiere deine bisherigen Trainings – daraus richtet die App Plan, Gewichte und Empfehlungen ein. Oder starte direkt und lege alles selbst an.</div>
-    <button class="m-btn pri ob-skip" data-act="obEmpty">Ohne Import fortsetzen</button>
+    <button class="m-btn pri ob-skip" data-act="obEmpty">Los geht's</button>
     <div class="fv-l" style="margin:18px 0 10px">Oder importieren</div>
     <input type="file" id="obFile" accept=".txt,.csv,.json,text/plain,application/json" style="display:none">
     <input type="file" id="obImgs" accept="image/*" multiple style="display:none">

@@ -3732,8 +3732,8 @@ function renderBody(){
       // Farbe je nach Ziel: passt der Trend (grün) oder läuft er dagegen (orange)?
       try{ const r=nuCalc(NU()); const m=r&&r.mode; if(m==="cut") rateCls = dkg<=-0.05?"bgood":dkg>=0.1?"bwarn":""; else if(m==="bulk") rateCls = dkg>=0.05?"bgood":dkg<=-0.1?"bwarn":""; else if(m==="hold") rateCls = Math.abs(dkg)<=0.3?"bgood":"bwarn"; }catch(_){}
       rate = (dkg>0?"+":"")+fmtNum(Math.round(dkg*10)/10)+" kg"; rateNote=(pct>0?"+":"")+fmtNum(Math.round(pct*10)/10)+" % pro Woche"; }
-    // Im Cut überall dasselbe Tempo zeigen wie Cut-Karte und Prognose (Trend der letzten 3 Wochen)
-    try{ const cs=cutStats(); if(cs && cs.pace!=null){ const pv=Math.round(cs.pace*100)/100; rate=(pv>0?"+":pv<0?"−":"±")+fmtNum(Math.abs(pv))+" kg"; rateNote="pro Woche · Trend 3 Wochen"; rateCls = cs.pace<=-0.05?"bgood":cs.pace>=0.1?"bwarn":""; } }catch(_){}
+    // Im Cut überall dasselbe Tempo zeigen wie Cut-Karte und Prognose (Trend des 7-Tage-Schnitts, 4 Wochen)
+    try{ const cs=cutStats(); if(cs && cs.pace!=null){ const pv=Math.round(cs.pace*100)/100; rate=(pv>0?"+":pv<0?"−":"±")+fmtNum(Math.abs(pv))+" kg"; rateNote="pro Woche · Ø-Trend 4 Wochen"; rateCls = cs.pace<=-0.05?"bgood":cs.pace>=0.1?"bwarn":""; } }catch(_){}
     const first=list[0];
     stats = `<div class="bstats">
       ${last.d===todayKey()?"":`<div><b>${fmtNum(last.kg)}<small class="uu">kg</small></b><span>Zuletzt</span></div>`}
@@ -4543,9 +4543,11 @@ function cutStats(){
   const week=Math.floor(days/7)+1;
   const list=bodySorted().filter(x=>x.d>=c.start);
   const cur = bodyAvgNow() ?? c.startKg;
-  // Ist-Tempo: lineare Regression der letzten 21 Tage (mind. 4 Werte über 7 Tage)
-  let pace=null; const rec=list.filter(x=>x.d>=todayKey(new Date(Date.now()-21*864e5)));   // nur Messungen seit Cut-Start
-  if(rec.length>=4){ const xs=rec.map(x=>(new Date(x.d)-start)/864e5), ys=rec.map(x=>x.kg);
+  // Ist-Tempo: Trend des 7-Tage-Schnitts der letzten 28 Tage (nur Messungen seit Cut-Start, mind. 4 Werte über 7 Tage).
+  // Vorher Regression der Tageswerte über 21 Tage – ein einzelner hoher Wiegewert verschob die Prognose um Wochen.
+  let pace=null; const recFrom=todayKey(new Date(Date.now()-28*864e5)); const rec=list.filter(x=>x.d>=recFrom);
+  if(rec.length>=4){ const t=x=>new Date(x.d)-start; const xs=rec.map(x=>t(x)/864e5);
+    const ys=rec.map(x=>{ const w=list.filter(y=>y.d<=x.d && t(x)-t(y)<7*864e5); return w.reduce((a,y)=>a+y.kg,0)/w.length; });
     const span=Math.max(...xs)-Math.min(...xs);
     if(span>=7){ const mx=xs.reduce((a,b)=>a+b)/xs.length, my=ys.reduce((a,b)=>a+b)/ys.length;
       const sl=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0); pace=sl*7; } }

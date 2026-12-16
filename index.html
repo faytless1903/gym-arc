@@ -234,7 +234,7 @@ body.has-resume .tabbar::before{height:24px}
 .cp-r{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px}
 .cp-r + .cp-r{border-top:1px solid var(--line)}
 .cp-t{flex:1;min-width:0}
-.cp-t b{display:block;font-size:15px;font-weight:650;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
+.cp-t b{display:block;font-size:15px;font-weight:650;color:var(--ink);line-height:1.25;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .cp-n{display:block;width:100%;border:0;background:none;padding:0;margin:0;font:inherit;font-size:16px;font-weight:650;line-height:1.25;color:var(--ink);outline:none;border-radius:6px;resize:none;overflow:hidden;height:20px}
 .fd-ph{display:block;margin:0 0 10px;border-radius:14px;border:1.5px dashed var(--line);background:var(--tile);cursor:pointer}
 .fd-ph-e{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:22px}
@@ -343,7 +343,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .cp-t span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cp-t span.cp-m{font-size:13px;color:var(--ink);opacity:.85;font-variant-numeric:tabular-nums;margin-top:1px}
 .cp-g{display:flex;align-items:center;gap:3px;background:var(--surface);border-radius:10px;padding:0 8px;height:38px;box-shadow:inset 0 0 0 1px var(--line)}
-.cp-g input{width:46px;border:0;background:none;text-align:right;font-size:16px;font-weight:700;color:var(--ink);outline:none}
+.cp-g input{width:52px;padding:0;margin:0;flex-shrink:0;border:0;background:none;text-align:right;font-size:16px;font-weight:700;color:var(--ink);outline:none;font-variant-numeric:tabular-nums}
 .cp-g em{font-style:normal;font-size:13px;color:var(--muted)}
 .cp-g:focus-within{box-shadow:inset 0 0 0 2px var(--accent-fill)}
 .cp-k{font-style:normal;font-size:13px;font-weight:700;color:var(--muted);min-width:58px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -6074,6 +6074,7 @@ document.addEventListener("input", ev=>{ if(/^fe_(kcal|g|x)$/.test(ev.target.id)
 document.addEventListener("keydown", ev=>{ if(ev.target.id==="rccIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=rccSend]"); if(b) b.click(); } });
 document.addEventListener("keydown", ev=>{ if(ev.target.id==="fe_side" && ev.key==="Enter"){ ev.preventDefault(); sideAdd(); } });
 const cpMac = c => { const v=compVals(c); return `E ${r1(v.p)} g · K ${r1(v.c)} g · F ${r1(v.f)} g`; };
+function cutName(n,max=70){ n=String(n||"").trim(); if(n.length<=max) return n; const c=n.slice(0,max); const i=c.lastIndexOf(" "); return (i>max*0.6?c.slice(0,i):c).replace(/[ ,;–-]+$/,"")+"…"; }
 function compBox(it){
   const L=it.comp||[];
   return `<div class="fv-l">Bestandteile · Nährwerte aus dem BLS 4.0</div><div class="cp-list" id="cpList">${L.map((c,i)=>`<div class="cp-r"><div class="cp-t"><b>${esc(c.name)}</b><span class="cp-m" id="cpm_${i}">${cpMac(c)}</span><span>${c.bls?`BLS: ${esc(c.bn)}`:"nicht im BLS – Schätzung"}</span></div><label class="cp-g"><input id="fe_cg_${i}" inputmode="decimal" value="${r1(c.g)}" aria-label="Gramm ${esc(c.name)}"><em>g</em></label><em class="cp-k" id="cpk_${i}">${r1(compVals(c).kcal)}</em><button class="cp-x" data-act="cpDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}</div>
@@ -6223,7 +6224,7 @@ Antworte NUR mit JSON: {"wahl":[{"i":0,"id":"BLS-ID oder null"}]}`, {modelTier:"
   }
   return C.map((o,i)=>{ const k=o.k, g=Math.max(0, Math.round(+k.gramm||0)); const b=pick[i] && blsById(pick[i]);
     const est={kcal:+k.kcal||0, p:+k.protein||0, c:+k.kohlenhydrate||0, f:+k.fett||0};
-    return b ? {name:String(k.name).slice(0,40), g, bls:b.id, bn:b.n, k100:{kcal:b.kcal,p:b.p,c:b.c,f:b.f}} : {name:String(k.name).slice(0,40), g, g0:g||1, est}; });
+    return b ? {name:cutName(k.name), g, bls:b.id, bn:b.n, k100:{kcal:b.kcal,p:b.p,c:b.c,f:b.f}} : {name:cutName(k.name), g, g0:g||1, est}; });
 }
 const BLS_PROMPT_COMP = `Zerlege in einzelne Bestandteile, so wie sie im Bundeslebensmittelschlüssel (BLS) stehen würden. Was getrennt auf dem Teller liegt bzw. einzeln gegessen wird, ist ein eigener Bestandteil (z. B. Currywurst, Pommes frites, Mayonnaise getrennt). Nur Untrennbares (z. B. ein Eintopf, eine Lasagne) bleibt ein Bestandteil. Je Bestandteil: "name" (kurz, deutsch), "gramm" (Menge in g bzw. ml), "zubereitung" (z. B. roh, gekocht, gebraten, frittiert, gegrillt), "suche": 2–4 Suchbegriffe, wie das Lebensmittel im BLS heißt (z. B. ["Bratwurst","Currybratwurst"] oder ["Pommes frites","frittiert"]), sowie deine Schätzung "kcal","protein","kohlenhydrate","fett" für diese Menge (nur als Notlösung).`;
 function nuThumb(file){

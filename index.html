@@ -24,7 +24,7 @@
 const THEME_ACC={blau:["Blau","#1E7BFF","#E3EEFF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
 /* Farben des App-Symbols je Akzentfarbe (Startbildschirm + Startanimation) */
-function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); if(k==="blau") return {top:"#16274D",bot:"#0B1428",fg:"#6FA8FF"};
+function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); if(k==="blau") return {top:"#16274D",bot:"#0B1428",fg:"#F5F6F8"};
   const h=THEME_ACC[k][3], a=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(p,b)=>"rgb("+a.map((v,i)=>Math.round(v*p+b[i]*(1-p))).join(",")+")";
   return {top:mix(.24,[14,14,17]), bot:mix(.10,[10,10,12]), fg:mix(.75,[255,255,255])}; }
 /* Sofort beim ersten Bild: schwarzer Grund (wie der iOS-Startbildschirm), bis die Startanimation läuft */

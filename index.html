@@ -5995,7 +5995,7 @@ async function shopShare(){
   try{ if(navigator.share){ await navigator.share({title:"Einkaufsliste", text}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(text); toast("Liste kopiert – z. B. in Notizen oder WhatsApp einfügen"); return; }catch(_){}
   modal(`<h3>Liste kopieren</h3><p>Text markieren und kopieren:</p><textarea id="shopTxt" rows="10" style="width:100%;border:0;border-radius:12px;background:var(--tile);padding:10px;font:inherit;color:var(--ink)">${esc(text)}</textarea><button class="m-btn" data-act="shopOpen">Zurück</button>`);
-  setTimeout(()=>{ const t=$("shopTxt"); if(t){ t.focus(); t.select(); } },50);
+  setTimeout(()=>{ const t=$("shopTxt"); if(t){ t.focus(); try{ t.setSelectionRange(t.value.length,t.value.length); }catch(_){} } },50);
 }
 /* --- Cut-Empfehlungen --- */
 function recTipsBtn(open){ const b=document.querySelector("[data-act=recTips]"); if(b) b.classList.toggle("on", !!open); }
@@ -7158,7 +7158,7 @@ document.addEventListener("click", ev=>{
     case "rtToggle": { const n=NU(); n.useReal=!n.useReal; if(n.useReal) n.kcalAdj=0; saveNutri(); keepScrollHome(renderHome); toast(n.useReal?"Rechnet jetzt mit deinem echten Bedarf":"Rechnet wieder mit der Formel"); break; }
     case "progTab": { if(UI.progTab===b.dataset.t) break; const prev=segPrev(b); UI.progTab=b.dataset.t; UI._bcDraw=true; renderHome._noAnim=true; renderHome(); { const sc=document.scrollingElement; if(sc) sc.scrollTop=0; } segAnim(prev, "progTab"); break; }
     case "bcRange": UI.bcRange=b.dataset.k; keepScrollHome(renderHome); break;
-    case "bodyFix": { UI.bodyFix=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); el.select&&el.select(); }catch(_){ } },80); break; }
+    case "bodyFix": { UI.bodyFix=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); }catch(_){ } },80); break; }
     case "bodyEdit": { UI.bodyEdit=true; keepScrollHome(renderHome); setTimeout(()=>{ const el=$("bodyIn"); if(el) try{ el.focus(); }catch(_){ } },80); break; }
     case "goWeight": { closeModal(); UI.tab="progress"; UI.progTab="body"; UI.bodyEdit=true; renderHome(); setTimeout(()=>{ const el=$("bodyIn"); if(el){ el.scrollIntoView({block:"center", behavior:"smooth"}); setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(_){ } },350); } },50); break; }
     case "thMode": themeSet({mode:b.dataset.k}); break;
@@ -7467,7 +7467,7 @@ new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes){ if(n
 document.addEventListener("input", ev=>{ if(ev.target.classList && ev.target.classList.contains("cp-n")) cpGrow(ev.target); });
 document.addEventListener("keydown", ev=>{ const t=ev.target; if(ev.key==="Enter" && t.classList && t.classList.contains("cp-n")){ ev.preventDefault(); t.blur(); } });
 // Zutatennamen: beim Antippen alles markieren -> direkt übertippen
-document.addEventListener("focusin", ev=>{ const t=ev.target; if(t && t.classList && t.classList.contains("cp-n")) setTimeout(()=>{ try{ t.setSelectionRange(0, t.value.length); }catch(_){ } }, 30); });
+
 document.addEventListener("focusin", ev=>{ const t=ev.target; if(kpOk(t)) kpShow(t); });
 /* Zahlenfeld oder dessen Beschriftung (z. B. das „g“) angetippt → zugehöriges Feld */
 const kpTarget = t => { if(!t || !t.closest) return null; if(kpOk(t)) return t; const l=t.closest("label"); const i=l && l.querySelector("input[data-kpmode]"); return i && kpOk(i) ? i : null; };

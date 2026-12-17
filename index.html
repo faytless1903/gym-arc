@@ -21,10 +21,10 @@
 }catch(_){} })();
 </script>
 <script>
-const THEME_ACC={blau:["Blau","#1E7BFF","#E3EEFF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"]};
+const THEME_ACC={blau:["Blau","#1E7BFF","#E3EEFF","#1E7BFF","#142B4F","#1E7BFF"],violett:["Violett","#7C3AED","#EFE7FD","#A78BFA","#261C3F"],himmel:["Himmel","#0284C7","#E0F2FE","#38BDF8","#0C2A3D"],petrol:["Petrol","#0F766E","#DDF3F0","#2DD4BF","#0F2F2C"],gold:["Gold","#A16207","#FDF3D8","#D69E2E","#33280F"],mokka:["Mokka","#8B5A3C","#F3EAE3","#C08A5F","#2E2219"],weiss:["Weiß","#15171C","#E4E5E9","#F3F4F6","#2A2C31","#F3F4F6"]};
 function themeGet(){ try{ return Object.assign({mode:"auto",acc:"blau"}, JSON.parse(localStorage.getItem("pp-theme")||"{}")); }catch(e){ return {mode:"auto",acc:"blau"}; } }
 /* Farben des App-Symbols je Akzentfarbe (Startbildschirm + Startanimation) */
-function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); if(k==="blau") return {top:"#16274D",bot:"#0B1428",fg:"#F5F6F8"};
+function iconCols(){ const k=(THEME_ACC[themeGet().acc]?themeGet().acc:"blau"); if(k==="blau"||k==="weiss") return {top:"#16274D",bot:"#0B1428",fg:"#F5F6F8"};
   const h=THEME_ACC[k][3], a=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(p,b)=>"rgb("+a.map((v,i)=>Math.round(v*p+b[i]*(1-p))).join(",")+")";
   return {top:mix(.24,[14,14,17]), bot:mix(.10,[10,10,12]), fg:mix(.75,[255,255,255])}; }
 /* Sofort beim ersten Bild: schwarzer Grund (wie der iOS-Startbildschirm), bis die Startanimation läuft */
@@ -33,9 +33,9 @@ function applyTheme(){
   const t=themeGet(), r=document.documentElement;
   const dark = t.mode==="dark" || (t.mode==="auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   if(t.mode==="auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", t.mode);
-  const a=THEME_ACC[t.acc]||THEME_ACC.blau; r.style.setProperty("--accent", dark?a[3]:a[1]); r.style.setProperty("--accent-fill", dark?(a[5]||a[3]):a[1]); r.style.setProperty("--accent-soft", dark?a[4]:a[2]);
+  const a=THEME_ACC[t.acc]||THEME_ACC.blau; r.style.setProperty("--accent", dark?a[3]:a[1]); r.style.setProperty("--accent-fill", dark?(a[5]||a[3]):a[1]); r.style.setProperty("--accent-soft", dark?a[4]:a[2]); r.setAttribute("data-acc", THEME_ACC[t.acc]?t.acc:"blau");
   // Homescreen-Symbol passend zur Akzentfarbe (wird von iOS beim Hinzufügen zum Home-Bildschirm übernommen)
-  { const k=THEME_ACC[t.acc]?t.acc:"blau"; const l=document.querySelector('link[rel="apple-touch-icon"]'); if(l) l.setAttribute("href", k==="blau"?"icon-180.png?v=4":`icon-180-${k}.png?v=1`); }
+  { const k=THEME_ACC[t.acc]?t.acc:"blau"; const l=document.querySelector('link[rel="apple-touch-icon"]'); if(l) l.setAttribute("href", (k==="blau"||k==="weiss")?"icon-180.png?v=4":`icon-180-${k}.png?v=1`); }
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{ m.setAttribute("content", dark?"#000000":"#EEF0F3"); if(t.mode!=="auto") m.removeAttribute("media"); });
 }
 try{ document.documentElement.lang="de"; }catch(_){}
@@ -557,6 +557,21 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .strip .ex-thumb.cur{opacity:1;box-shadow:inset 0 0 0 2px var(--ink)}
 .strip .ex-thumb.fin{opacity:.9}
 .strip :root[data-theme=dark] .cd.on.w1,:root[data-theme=dark] .cdl.w1,:root[data-theme=dark] .cmp-bar em,:root[data-theme=dark] .cmp-l i.ft{background:#3E66A8!important;box-shadow:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cd.on.w1,:root:not([data-theme=light]) .cdl.w1,:root:not([data-theme=light]) .cmp-bar em,:root:not([data-theme=light]) .cmp-l i.ft{background:#3E66A8!important;box-shadow:none!important}}
+/* Farbstil „Weiß“ (v221): minimalistisch schwarz/weiß, aktive Elemente gefüllt in Textfarbe, Reiter mit Rahmen */
+:root[data-acc=weiss] .tab::before,:root[data-acc=weiss] .tb-pill{display:none!important}
+:root[data-acc=weiss] .tabbar .tab{color:color-mix(in srgb,var(--ink) 38%,transparent)!important}
+:root[data-acc=weiss] .tabbar .tab.on{color:var(--ink)!important}
+:root[data-acc=weiss] .tabbar .tab.on svg :is(path,rect,circle,ellipse,polygon){fill:none!important}
+:root[data-acc=weiss] #home .rng.nu-tabs .seg-ind{display:none!important}
+:root[data-acc=weiss] #home .rng.nu-tabs:not(.fv-seg){border-bottom:0!important;gap:6px}
+:root[data-acc=weiss] #home .rng.nu-tabs:not(.fv-seg) button,:root[data-acc=weiss] #home .rng.nu-tabs:not(.fv-seg) button.on{background:none!important;color:var(--muted)!important;box-shadow:none!important;border-radius:999px!important}
+:root[data-acc=weiss] #home .rng.nu-tabs:not(.fv-seg) button.on,:root[data-acc=weiss] #home .rng.nu-tabs:not(.fv-seg) button.on.seg-hide{color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--ink)!important}
+:root[data-acc=weiss] :is(.start-btn,.m-btn.pri,.t-row .pri,.bform button,.fd-more,.lib-plus,.fr-add,.sx-addbtn,.fa-hero,.pg-add,.rc-apply,.sx-cta,.kp-grid .kp-done,.kt-row .kt-go,#gaAuth button.pri,.co-in .m-btn.pri,.rcc-in button,.rcc-in .m-btn.pri,.next-btn,.next-btn.grn,.lib-cats button.on,.kt-row .kt-fn.on,.fp-chip.on,.ob-days button.on,.gph-lock em,.sh-add,.sd-add,.fa-man){background:var(--ink)!important;color:var(--bg)!important;box-shadow:none!important}
+:root[data-acc=weiss] :is(.start-btn,.m-btn.pri,.bform button,.fd-more,.lib-plus,.fr-add,.sx-addbtn,.fa-hero,.pg-add,.next-btn,.lib-cats button.on,.fa-man) *{color:inherit!important}
+:root[data-acc=weiss] .w-card .w-badge,:root[data-acc=weiss] .w-card .w-badge .wb-fig{--accent:#15171C!important;--accent-fill:#15171C!important;--fig:#15171C!important;--b1:#15171C!important;color:#15171C}
+:root[data-acc=weiss][data-acc] :is(.cd.on.w1,.cdl.w1,.cmp-bar em,.cmp-l i.ft){background:color-mix(in srgb,var(--ink) 40%,transparent)!important;box-shadow:none!important}
+:root[data-acc=weiss] .hw .hw-go,:root[data-acc=weiss] .hw .hw-go.rest.over{color:#15171C!important}
+:root[data-acc=weiss] .st-sw button[data-k=weiss] i{box-shadow:inset 0 0 0 1px var(--line)}
 #finB .sring circle:first-child{stroke:color-mix(in srgb,var(--ink) 12%,transparent)!important}#finB .sring circle:nth-child(2){stroke:var(--ink)!important}
 .ex-thumb.fin::after{content:"";position:absolute;left:5px;bottom:5px;width:14px;height:14px;border-radius:5px;background:var(--done-bg) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/10px no-repeat}
 .ex-h{margin-top:10px}

@@ -661,6 +661,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--nv-on:#F3F4F6}}
 :root[data-theme=dark]{--nv-on:#F3F4F6}
 .ga-use i,.fe-save2 .m-btn .btn-ic{color:var(--fig)!important}
+.sx-addbtn{background:var(--hw-bg,var(--b3))!important;color:#fff!important}.sx-add input:focus{box-shadow:inset 0 0 0 2px var(--ink)!important}input:not([inputmode]),textarea{caret-color:var(--ink)}
 /* v200: Einkauf, Kalorienring, „Ändern“, Farbwahl in Navy (Variante A, 17.12.) */
 .sx-sub .link.sm{background:var(--accent-soft);color:var(--ink)!important;padding:5px 13px;border-radius:999px}
 .sx-thin{background:var(--tile)!important}.sx-thin i{background:var(--ink)!important}
@@ -4868,7 +4869,7 @@ function foodAddMenu(view, keep){
       <p class="nu-hint">Deine Angaben haben Vorrang vor dem Foto.</p>
       <button class="m-btn pri" data-act="foodText">Nährwerte ermitteln</button>`); return; }
   modal(`<h3>${ml}</h3>
-    <div class="fa-c"><div class="fq"><input id="fqIn" type="search" placeholder="Was hast du gegessen?" autocomplete="off" enterkeyhint="search"></div>
+    <div class="fa-c"><div class="fq"><input id="fqIn" type="search" placeholder="Was hast du gegessen?" autocomplete="off" enterkeyhint="enter"></div>
       <label class="fa-cam" aria-label="Foto"><input type="file" id="faCamIn" accept="image/*" style="display:none">${svgIc("camera")}</label></div>
     <div id="fqRes"></div>
     <p class="fa-tip">Frühere Einträge suchen oder neu beschreiben</p>
@@ -5013,7 +5014,7 @@ function fqResults(q){
 }
 function favAddSection(){
   const F=favList(), R=recList();
-  return `<div class="fq"><input id="fqIn" type="search" placeholder="Suchen: schon mal gegessen …" autocomplete="off" enterkeyhint="search"><div id="fqRes"></div></div>
+  return `<div class="fq"><input id="fqIn" type="search" placeholder="Suchen: schon mal gegessen …" autocomplete="off" enterkeyhint="enter"><div id="fqRes"></div></div>
     ${F.length?`<div class="fv-l">Favoriten</div><div class="fv-row">${F.map(f=>`<button class="fv-chip" data-act="favAdd" data-id="${f.id}"><b>★ ${esc(f.name)}</b><span>${f.kcal} kcal</span></button>`).join("")}</div>`:""}
     <div class="fv-l">Eigene Rezepte</div>
     <div class="fv-row">${R.map(r=>`<button class="fv-chip rc" data-act="recPick" data-id="${r.id}"><b>${esc(r.name)}</b><span>${Math.round(r.kcal/r.servings)} kcal/Portion</span></button>`).join("")}<button class="fv-chip new" data-act="recNew"><b>+ Neues Rezept</b><span>Zutaten einmal speichern</span></button></div>`;
@@ -5026,7 +5027,7 @@ function recEditor(r, msg){
   modal(`<h3>${KN?(R.id?"Kantinen-Gericht":"Neues Kantinen-Gericht"):FV?(R.id?"Favorit bearbeiten":"Neuer Favorit"):(R.id?"Rezept bearbeiten":"Neues Rezept")}</h3>
     ${FV?favSeg("ing", R.id):""}
     ${msg?`<p class="nu-hint ${/fehl|nicht/.test(msg)?"warn":""}">${esc(msg)}</p>`:""}
-    ${!R.id && !FV && !KN && window.gymArcRecipe && !L.length && !(R.ingredients||"").trim() ? `<div class="re-imp"><input id="re_url" type="url" inputmode="url" placeholder="Rezept-Link einfügen" autocomplete="off" enterkeyhint="go"><button class="m-btn" data-act="recImport">Importieren</button></div>`:""}
+    ${!R.id && !FV && !KN && window.gymArcRecipe && !L.length && !(R.ingredients||"").trim() ? `<div class="re-imp"><input id="re_url" type="url" inputmode="url" placeholder="Rezept-Link einfügen" autocomplete="off" enterkeyhint="enter"><button class="m-btn" data-act="recImport">Importieren</button></div>`:""}
     <div class="fe-nmrow"><label class="nu-f" style="margin-bottom:12px"><span>Name</span><div><input id="re_name" value="${esc(R.name)}" placeholder="${KN?"z. B. Gebratener Leberkäse mit Kartoffelspalten":FV?"z. B. Kaffee mit Milch (Arbeit)":"z. B. Chili con Carne"}" style="font-size:18px"></div></label>${KN?phThumb(R.ph):""}</div>
     ${recLabBox(R)}
     ${(R.ingredients||"").trim()?`<label class="nu-f fd-q" style="margin-bottom:8px"><span>${legacy?"Zutaten werden im BLS zugeordnet …":"Noch nicht zugeordnet – nicht eingerechnet"}</span><div><textarea id="re_ing" rows="${legacy?4:2}">${esc(R.ingredients)}</textarea></div></label>
@@ -5132,9 +5133,9 @@ async function recAddIng(){
 }
 function recLabBox(R){ const L=R.lab||[];
   return `<div class="fv-l">${R.isKan?"Bestandteile":R.isFav?"Zutaten":"Zutaten (ganzes Rezept)"}</div>
-    ${L.length?`<div class="cp-list" style="margin-bottom:8px">${L.map((c,i)=>`<div class="cp-r"><div class="cp-t"><textarea class="cp-n" id="re_ln_${i}" rows="1" aria-label="Name der Zutat" enterkeyhint="done">${esc(c.name)}</textarea><span>${c.bn?"BLS · ":c.est?"geschätzt · ":""}je 100 g: ${Math.round(c.k100.kcal)} kcal · E ${r1(c.k100.p)}</span></div><label class="cp-g"><input id="re_lg_${i}" inputmode="decimal" value="${c.g>0?r1(c.g):""}" placeholder="0" aria-label="Gramm ${esc(c.name)}"><em>g</em></label><em class="cp-k" id="rlk_${i}">${r1(compVals(c).kcal)}</em><button class="cp-x" data-act="recLabDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}</div>`:""}
+    ${L.length?`<div class="cp-list" style="margin-bottom:8px">${L.map((c,i)=>`<div class="cp-r"><div class="cp-t"><textarea class="cp-n" id="re_ln_${i}" rows="1" aria-label="Name der Zutat" enterkeyhint="enter">${esc(c.name)}</textarea><span>${c.bn?"BLS · ":c.est?"geschätzt · ":""}je 100 g: ${Math.round(c.k100.kcal)} kcal · E ${r1(c.k100.p)}</span></div><label class="cp-g"><input id="re_lg_${i}" inputmode="decimal" value="${c.g>0?r1(c.g):""}" placeholder="0" aria-label="Gramm ${esc(c.name)}"><em>g</em></label><em class="cp-k" id="rlk_${i}">${r1(compVals(c).kcal)}</em><button class="cp-x" data-act="recLabDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}</div>`:""}
     ${R.labFail&&R.labFail.length?`<button class="m-btn" data-act="recLabRetry" style="margin:0 0 6px;color:var(--red)">↻ ${R.labFail.length} nicht gelesene${R.labFail.length>1?"":"s"} Foto${R.labFail.length>1?"s":""} nochmal lesen</button>`:""}
-    ${1?`<label class="nu-f" style="margin-bottom:8px"><span>Zutat hinzufügen</span><div><input id="re_add" placeholder="${R.isKan?"z. B. 120 g Leberkäse, 150 g Pommes":R.isFav?"z. B. 35 g Espresso, 140 g Milch":"z. B. 500 g Hähnchen, 200 g Reis"}" autocomplete="off" enterkeyhint="done" autocapitalize="sentences" style="font-size:18px"></div></label>`:""}
+    ${1?`<label class="nu-f" style="margin-bottom:8px"><span>Zutat hinzufügen</span><div><input id="re_add" placeholder="${R.isKan?"z. B. 120 g Leberkäse, 150 g Pommes":R.isFav?"z. B. 35 g Espresso, 140 g Milch":"z. B. 500 g Hähnchen, 200 g Reis"}" autocomplete="off" enterkeyhint="enter" autocapitalize="sentences" style="font-size:18px"></div></label>`:""}
     <div class="fe-save2" style="margin:0 0 6px"><label class="m-btn" style="text-align:center"><span class="btn-ic">${svgIc("camera")}</span>Foto${R.isFav||R.isKan?"":"s"}<input type="file" id="recLabPhoto" accept="image/*" multiple style="display:none"></label><button class="m-btn" data-act="bcScan" data-to="rec"><svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px;margin-right:6px" aria-hidden="true"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 5v14M19 5v14" stroke="currentColor" stroke-width="1" fill="none"/></svg>Barcode</button></div>
     <div style="height:8px"></div>`;
 }
@@ -5244,7 +5245,7 @@ function recPick(id, por){
     ${r.extra?`<button class="rcc-tg ${UI.recPick.extra?"on":""}" data-act="rcExtra"><i></i><span>Mit ${esc(r.extra.name)} <em>+${r.extra.kcal} kcal pro Portion</em></span></button>`:""}
     <div class="fv-l">Beilage</div>
     ${UI.recPick.sides.map((x,i)=>`<div class="sd-row"><div><b>${esc(x.name)}</b><span>${Math.round(x.kcal)} kcal · E ${Math.round(x.p)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}${x.bls?" · BLS":""}</span></div><button data-act="rpSideDel" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join("")}
-    <div class="sd-add"><input id="rpSide" placeholder="z. B. 150 g Reis gekocht" enterkeyhint="done" autocomplete="off"><button data-act="rpSideAdd">+ Beilage</button></div>
+    <div class="sd-add"><input id="rpSide" placeholder="z. B. 150 g Reis gekocht" enterkeyhint="enter" autocomplete="off"><button data-act="rpSideAdd">+ Beilage</button></div>
     <div class="re-sum" style="margin-top:12px">${sumRow(`${String(P).replace(".",",")} Portion${P===1?"":"en"}${UI.recPick.sides.length||X?" + Beilage":""}`, {kcal:v("kcal"),p:v("p"),c:v("c"),f:v("f")})}</div>
     <button class="m-btn pri" data-act="recAdd">Eintragen${foodMeal?` als ${MEALS.find(x=>x[0]===foodMeal)[1]}`:""}</button>
     <button class="m-btn" data-act="recEdit" data-id="${r.id}">Rezept bearbeiten</button>`);
@@ -5629,7 +5630,7 @@ function coachOpen(){
   modal(`<div class="co-h"><h3 style="margin:0">Coach</h3>${C.msgs.length?`<button class="link sm" data-act="coachNew">Neuer Chat</button>`:""}</div>
     <div class="rcc-l co-log" id="coLog">${C.msgs.map((m,i)=>`<div class="rcc-m ${m.role==="user"?"u":"c"}">${esc(m.content).replace(/\n/g,"<br>")}${m.role==="user"?"":coachFixHtml(m,i)}</div>`).join("")}</div>
     ${C.msgs.length?"":`<div class="co-tips">${COACH_TIPS_FN().map(q=>`<button data-act="coachAsk" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`}
-    <div class="rcc-in co-in"><input id="coachIn" placeholder="Frag deinen Coach …" autocomplete="off" enterkeyhint="send"><button class="m-btn pri" data-act="coachSend" aria-label="Senden">↑</button></div>`);
+    <div class="rcc-in co-in"><input id="coachIn" placeholder="Frag deinen Coach …" autocomplete="off" enterkeyhint="enter"><button class="m-btn pri" data-act="coachSend" aria-label="Senden">↑</button></div>`);
   const lg=$("coLog"); if(lg) lg.scrollTop=lg.scrollHeight;
 }
 /* Coach: einfache Fragen → Haiku (günstig), komplexe → Sonnet. Entscheidung lokal, ohne extra Anfrage. */
@@ -5717,7 +5718,7 @@ function recChatBox(r){
   return `<div class="rcc rcc-box" id="rccBox"><div class="rcc-h">Beilage hinzufügen</div>
     ${r.extra?`<div class="rcc-x"><div><span>Dazu pro Portion</span><b>${extraTxt(r.extra)}</b></div><button data-act="rccExtraDel" data-id="${r.id}" aria-label="Beilage entfernen">✕</button></div>`:""}
     ${C.length?`<div class="rcc-l">${C.map(m=>`<div class="rcc-m ${m.u?"u":"c"}">${esc(m.t)}</div>`).join("")}</div>`:""}
-    <div class="rcc-in"><input id="rccIn" placeholder="z. B. 150 g Reis (roh)" enterkeyhint="send" autocomplete="off"><button data-act="rccSend" data-id="${r.id}" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></div>`;
+    <div class="rcc-in"><input id="rccIn" placeholder="z. B. 150 g Reis (roh)" enterkeyhint="enter" autocomplete="off"><button data-act="rccSend" data-id="${r.id}" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></div>`;
 }
 async function recChatSend(id){
   const r=recList().find(x=>x.id===id); const el=$("rccIn"); const msg=(el&&el.value||"").trim(); if(!r || !msg) return;
@@ -5857,7 +5858,7 @@ function shopInner(){
   return `<div class="shop-m">
     ${L.length?`<p class="sh-sum">${open} offen${L.length-open?` · ${L.length-open} erledigt`:""}</p>`:""}
     ${L.length? Object.entries(groups).map(([src,items])=>`<div class="sh-g">${esc(src||"Sonstiges")}</div><div class="sh-list">${items.map(it=>`<button class="sh-it ${it.done?"done":""}" data-act="shopTog" data-id="${it.id}"><i></i><span>${esc(it.text)}</span></button>`).join("")}</div>`).join("") : `<p class="sh-empty">Die Liste ist leer. Öffne unter Ernährung → Kochen ein Rezept und tippe auf „Zur Einkaufsliste“ – oder trag unten selbst etwas ein.</p>`}
-    <div class="sd-add sh-add"><input id="shopIn" placeholder="Eigener Eintrag, z. B. Milch" enterkeyhint="done"><button data-act="shopNew">+</button></div>
+    <div class="sd-add sh-add"><input id="shopIn" placeholder="Eigener Eintrag, z. B. Milch" enterkeyhint="enter"><button data-act="shopNew">+</button></div>
     ${L.length?`<div class="sh-acts"><button data-act="shopShare">Teilen</button><button data-act="shopClearDone">Erledigte entfernen</button><button class="red" data-act="shopClearAll">Alles leeren</button></div>`:""}</div>`;
 }
 const FREQ_DEFAULT=["Milch"];
@@ -5881,7 +5882,7 @@ function shopPicker(cat){
     modal(`<button class="back-link" data-act="shopPick">‹ Kategorien</button><h3>Häufig</h3>
       <p class="nu-hint" style="margin-top:-4px">Antippen setzt den Artikel auf die Liste.</p>
       <div class="sp-freq">${F.map((t,i)=>{ const on=onL(t); return `<div class="sp-f ${on?"on":""}"><button class="sp-fm" data-act="shopFreq" data-i="${i}"><b>${esc(t)}</b><span>${on?"✓ auf der Liste":"+"}</span></button><button class="sp-fx" data-act="shopFreqDel" data-i="${i}" aria-label="Aus Häufig entfernen">×</button></div>`; }).join("")}</div>
-      <div class="sd-add sh-add" style="margin-top:12px"><input id="freqIn" placeholder="Neuer häufiger Artikel" enterkeyhint="done"><button data-act="shopFreqNew">+</button></div>`);
+      <div class="sd-add sh-add" style="margin-top:12px"><input id="freqIn" placeholder="Neuer häufiger Artikel" enterkeyhint="enter"><button data-act="shopFreqNew">+</button></div>`);
     return;
   }
   if(cat==="rec"){
@@ -5941,7 +5942,7 @@ function renderShop(){
   const head = `<div class="h-title">Einkauf</div>
     <div class="sx-sub"><span>${L.length? (open.length? `Noch ${open.length} Artikel` : "Alles im Wagen") : ""}</span>${L.length?`<button class="link sm" data-act="shopShare">Teilen</button>`:""}</div>
     ${L.length?`<div class="sx-thin"><i style="width:${pct}%"></i></div>`:""}`;
-  const add = `<div class="sx-addrow"><span class="sx-plus">${IC.plus||"+"}</span><input id="shopIn" placeholder="Artikel hinzufügen" enterkeyhint="done"><button data-act="shopNew" class="sx-addbtn" aria-label="Hinzufügen">Hinzufügen</button></div>
+  const add = `<div class="sx-addrow"><span class="sx-plus">${IC.plus||"+"}</span><input id="shopIn" placeholder="Artikel hinzufügen" enterkeyhint="enter"><button data-act="shopNew" class="sx-addbtn" aria-label="Hinzufügen">Hinzufügen</button></div>
     <button class="sx-pick" data-act="shopPick">Aus Rezepten & Häufig wählen ›</button>`;
   if(!L.length) return `<div class="home shop-page">${head}${add}<div class="sx-none">${IC.cart}<b>Liste ist leer</b><p>Füge Artikel hinzu oder übernimm Zutaten aus deinen Rezepten.</p></div></div>`;
   const groups={}; open.forEach(it=>{ const c=shopCat(it)||"Sonstiges"; (groups[c]=groups[c]||[]).push(it); });
@@ -6122,7 +6123,7 @@ function sidesBox(it){
   const S=it.sides||[], t=sumSides(S), mk=+it.kcal||0;
   return `<div class="fv-l" style="margin-top:14px">Beilagen</div>
     ${S.map((s,i)=>`<div class="sd-row"><div><b>${esc(s.name)}</b><span>${s.kcal} kcal · E ${s.p} · K ${s.c} · F ${s.f}</span></div><button data-act="sideDel" data-i="${i}" aria-label="Beilage entfernen">✕</button></div>`).join("")}
-    <div class="sd-add"><input id="fe_side" placeholder="z. B. 2 EL Preiselbeeren" enterkeyhint="done"><button data-act="sideAdd">+ Beilage</button></div>
+    <div class="sd-add"><input id="fe_side" placeholder="z. B. 2 EL Preiselbeeren" enterkeyhint="enter"><button data-act="sideAdd">+ Beilage</button></div>
     ${S.length?`<div class="sd-tot">Gesamt mit Beilagen: <b id="feTot">${Math.round(mk+t.kcal)} kcal</b></div>`:""}`;
 }
 function feSync(){ const e=UI.foodEdit; if(!e) return null; const g=id=>{ const el=$("fe_"+id); return el? el.value : null; };

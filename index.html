@@ -574,6 +574,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 :root[data-acc=weiss] .coach-btn{background:#142B4F!important;color:#fff!important}
 :root[data-acc=weiss]{--wset:#E3EEFF}:root[data-acc=weiss][data-theme=dark]{--wset:#142B4F}@media (prefers-color-scheme:dark){:root[data-acc=weiss]:not([data-theme=light]){--wset:#142B4F}}:root[data-acc=weiss] .set-r.active:not(.warm){background:var(--wset)!important}
 :root[data-acc=weiss][data-acc] .timer-fab.run{background:color-mix(in srgb,#142B4F 65%,#000)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}:root[data-acc=weiss][data-acc] .timer-fab .fill{background:#142B4F!important}:root[data-acc=weiss][data-acc] .timer-fab.over{background:#142B4F!important;color:#fff!important}:root[data-acc=weiss][data-acc] .timer-fab.run *,:root[data-acc=weiss][data-acc] .timer-fab.over *{color:#fff!important}:root[data-acc=weiss][data-acc] .resume,:root[data-acc=weiss][data-acc] #restDone{background:#142B4F!important}
+.st-about{text-align:center;padding:30px 0 12px}.st-about img{width:64px;height:64px;border-radius:15px;display:block;margin:0 auto 10px}.st-about b{display:block;font-size:17px;font-weight:800}.st-about span{display:block;font-size:13px;color:var(--muted);margin-top:2px;min-height:16px}
 :root[data-acc=weiss] .st-sw button[data-k=weiss] i{box-shadow:inset 0 0 0 1px var(--line)}
 #finB .sring circle:first-child{stroke:color-mix(in srgb,var(--ink) 12%,transparent)!important}#finB .sring circle:nth-child(2){stroke:var(--ink)!important}
 .ex-thumb.fin::after{content:"";position:absolute;left:5px;bottom:5px;width:14px;height:14px;border-radius:5px;background:var(--done-bg) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/10px no-repeat}
@@ -7514,7 +7515,11 @@ function settingsModal(){
     <div class="fv-l" style="margin-top:18px">Daten</div>
     <div class="st-bk"><button class="m-btn" data-act="bkExport">Exportieren</button><button class="m-btn" data-act="bkImport">Importieren</button></div>
     ${bkLastText()}
+    <div class="st-about"><img src="${(document.querySelector('link[rel="apple-touch-icon"]')||{}).href||"icon-180.png?v=4"}" alt=""><b>Gym Arc</b><span id="stVer"></span></div>
 `); $("modalbox").classList.add("st-modal");
+  { const setV=v=>{ const e=$("stVer"); if(e&&v) e.textContent="Version "+v; };
+    const viaSw=()=>fetch("sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{ const m=/gym-arc-v(\d+)/.exec(t); if(m) setV(m[1]); }).catch(()=>{});
+    try{ caches.keys().then(ks=>{ const m=ks.map(k=>/gym-arc-v(\d+)/.exec(k)).filter(Boolean).sort((x,y)=>y[1]-x[1])[0]; if(m) setV(m[1]); else viaSw(); }).catch(viaSw); }catch(_){ viaSw(); } }
 }
 // Farbe/Darstellung: Fenster bleibt stehen (kein Neuaufbau, kein Springen), nur die Auswahl und die Seite dahinter werden aktualisiert
 function themeSet(p){ const t=Object.assign(themeGet(), p); try{ localStorage.setItem("pp-theme", JSON.stringify(t)); }catch(e){} applyTheme();

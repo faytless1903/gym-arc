@@ -446,11 +446,11 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .cmp-l i.ln{background:var(--accent-fill)}.cmp-l i.ft{background:var(--b2)}
 .cmp-l span{font-size:12px;color:var(--muted)}
 .cmp-l b{display:block;font-size:20px;font-weight:850;font-stretch:var(--cond);margin-top:2px}
-.cmp-d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.cmp-d div{border-radius:14px;padding:8px 12px;box-shadow:inset 0 0 0 1px var(--line)}
-.cmp-d span{font-size:12px;color:var(--muted)}
-.cmp-d b{display:block;font-size:18px;font-weight:800}
-.cmp-d b.good{color:var(--good)}.cmp-d b.bad{color:var(--bad)}
+.cmp-dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cmp-dl div{border-radius:14px;padding:8px 12px;box-shadow:inset 0 0 0 1px var(--line)}
+.cmp-dl span{font-size:12px;color:var(--muted)}
+.cmp-dl b{display:block;font-size:18px;font-weight:800}
+.cmp-dl b.good{color:var(--good)}.cmp-dl b.bad{color:var(--bad)}
 .fin-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
 .fin-st div{background:var(--tile);border-radius:14px;padding:10px 12px}
 .fin-st b{display:block;font-size:24px;font-weight:850;font-stretch:var(--cond);font-variant-numeric:tabular-nums}
@@ -1140,7 +1140,7 @@ html,body{overflow-x:clip}
 .cmp-p{color:var(--muted);font-size:14px}
 .cmp-c{font-weight:750;font-size:16px}
 .cmp-h .cmp-c,.cmp-h .cmp-p{font-size:11px;font-weight:650;color:var(--faint)}
-.cmp-d{justify-self:end;font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;min-width:34px;text-align:center}
+.cmp-d{justify-self:end;font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;min-width:34px;text-align:center;white-space:nowrap}
 .cmp-h .cmp-d{padding:0;color:var(--faint)}
 .cmp-d.up{background:var(--good-soft);color:var(--good)}
 .cmp-d.down{background:var(--bad-soft);color:var(--bad)}
@@ -1278,6 +1278,7 @@ html,body{overflow-x:clip}
 .re-imp{display:flex;gap:8px;margin:0 0 12px}.re-imp input{flex:1;min-width:0;background:var(--tile);border:0;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color:var(--ink)}.re-imp .m-btn{width:auto;margin:0;padding:0 16px;flex-shrink:0}
 .he-in{display:inline-flex;align-items:center;gap:3px}.he-in i{font-style:normal;color:var(--muted)}
 .he-in input{width:46px;min-width:0;background:var(--b2);border:0;box-shadow:inset 0 0 0 1.5px var(--b1);border-radius:8px;padding:5px 2px;font:inherit;font-weight:700;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.he-in input[data-he$=":kg"]{width:62px}
 .he-in input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent-fill)}.he-in input{caret-color:transparent}
 body.kp-open #histsheet .sheet-scroll{padding-bottom:340px}
 #histsheet.editing .grab{visibility:hidden}#histsheet.editing .sheet-top{touch-action:none}
@@ -4041,7 +4042,7 @@ function renderComp(){
   else if(span<MIN) delta=`<p class="pc-sub" style="margin:10px 0 0">Noch kein Vergleich: Die Schätzungen liegen erst ${span} ${span===1?"Tag":"Tage"} auseinander. Körperfett lässt sich per Foto nur auf etwa ±3 % genau schätzen – Veränderungen werden ab ca. 3 Wochen Abstand sichtbar (noch ${MIN-span} ${MIN-span===1?"Tag":"Tage"}).</p>`;
   else { const dl=leanNow-start.lean, df=fatNow-start.fat, sure=Math.abs(kfaNow-start.kfa)>=NOISE;
     const cl=(ok)=>sure?(ok?"good":"bad"):"";
-    delta=`<div class="cmp-d"><div><span>Fettfreie Masse</span><b class="${cl(dl>=-0.3)}">${sg(dl)} kg</b></div><div><span>Fettmasse</span><b class="${cl(df<=0)}">${sg(df)} kg</b></div></div>
+    delta=`<div class="cmp-dl"><div><span>Fettfreie Masse</span><b class="${cl(dl>=-0.3)}">${sg(dl)} kg</b></div><div><span>Fettmasse</span><b class="${cl(df<=0)}">${sg(df)} kg</b></div></div>
       <p class="pc-sub" style="margin:8px 0 0">Seit ${sDate(start.d)}. ${!sure?"Der Unterschied der Körperfett-Schätzungen liegt noch innerhalb ihrer Ungenauigkeit (±3 %) – nur eine Tendenz, kein sicherer Wert.":dl>=-0.3&&df<0?"Du verlierst Fett und hältst deine Muskeln – genau so soll ein Cut laufen.":df<0?"Du verlierst Fett, aber auch etwas fettfreie Masse – Eiweiß und Training hochhalten.":"Noch kein klarer Fettverlust."}</p>`; }
   const pf=Math.max(4,Math.min(60,kfaNow));
   return `<div class="pcard"><div class="pc-h"><h3>Körperzusammensetzung</h3></div>

@@ -710,7 +710,7 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 /* v203: restliche Stellen Navy + Weiß (Mitteilungen, Mahlzeiten, Übung, Satzpause, Verlauf, Mini-Leiste, Bestwert) */
 .blist summary{color:var(--ink)!important}
 .nd-r .fb-t i.k{background:var(--ink)!important}
-.gs-sw.on{background:#34C759!important}.gs-sw:not(.on){background:color-mix(in srgb,var(--ink) 16%,transparent)!important}
+.gs-sw.on{background:var(--ink)!important}.gs-sw.on::after{background:var(--bg);box-shadow:none}.gs-sw:not(.on)::after{background:color-mix(in srgb,var(--ink) 60%,var(--surface));box-shadow:none}.gs-sw:not(.on){background:color-mix(in srgb,var(--ink) 16%,transparent)!important}
 .gs-test{color:var(--ink)!important;background:var(--accent-soft)!important;padding:4px 12px!important;border-radius:999px;margin-left:8px}
 .gs-time{color:var(--ink)!important;background:var(--accent-soft)!important}
 .ga-lim button.on{background:var(--accent-soft)!important;color:var(--ink)!important}

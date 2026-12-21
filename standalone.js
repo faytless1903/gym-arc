@@ -668,7 +668,7 @@
   function pinField(id, ph){ return '<input type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" id="' + id + '" placeholder="' + ph + '" style="width:100%;box-sizing:border-box;border:0;border-radius:14px;background:var(--tile);color:var(--ink);padding:14px;font:inherit;font-size:22px;letter-spacing:.3em;text-align:center;margin:0 0 10px;outline:none">'; }
   function pinFocus(id){ setTimeout(function(){ try{ document.getElementById(id).focus(); }catch(_){} }, 80); }
   async function pinDialog(){
-    var n = await phNotes();
+    var n = await phNotesSoft(); if(!n){ toast2(PH_OFF); return; }
     if(!n.pin){
       modal('<h3>PIN für Fotos festlegen</h3><p>Deine Fortschrittsfotos sind ausgeblendet und werden nur nach Eingabe dieser PIN angezeigt (4–8 Ziffern).</p>' + pinField("gpinA", "Neue PIN") + pinField("gpinB", "PIN wiederholen") +
         '<p class="nu-hint warn" id="gpinMsg" style="display:none"></p><button class="m-btn pri" data-gph="pinset">PIN speichern & Fotos zeigen</button>');
@@ -681,12 +681,12 @@
   async function pinSet(){
     var a = (document.getElementById("gpinA") || {}).value || "", b = (document.getElementById("gpinB") || {}).value || "";
     if(!/^\d{4,8}$/.test(a)) return pinMsg("Bitte 4–8 Ziffern."); if(a !== b) return pinMsg("Die PINs stimmen nicht überein.");
-    var n = await phNotes(); n.pin = { h: await pinHash(a), t: Date.now() };
+    var n = await phNotesSoft(); if(!n) return pinMsg(PH_OFF); n.pin = { h: await pinHash(a), t: Date.now() };
     try{ await phSaveNotes(); }catch(e){ return pinMsg("Nicht gespeichert – keine Verbindung?"); }
     PH.open = true; closeModal(); toast2("PIN gespeichert"); phRefresh();
   }
   async function pinOk(){
-    var a = (document.getElementById("gpinA") || {}).value || ""; var n = await phNotes();
+    var a = (document.getElementById("gpinA") || {}).value || ""; var n = await phNotesSoft(); if(!n) return pinMsg(PH_OFF);
     if(n.pin && await pinHash(a) === n.pin.h){ PH.open = true; closeModal(); phRefresh(); }
     else { pinMsg("Falsche PIN."); var el = document.getElementById("gpinA"); if(el){ el.value = ""; el.focus(); } }
   }
@@ -699,8 +699,8 @@
   async function pinReset(){
     var pw = (document.getElementById("gpinPw") || {}).value || ""; if(!pw) return;
     try{ var d = await authCall("token?grant_type=password", { email: sess.email, password: pw }); keep(d, sess.email); }
-    catch(e){ return pinMsg("Passwort falsch."); }
-    var n = await phNotes(); delete n.pin; pinDialog();
+    catch(e){ return pinMsg(e.code === "auth" ? "Passwort falsch." : PH_OFF); }
+    var n = await phNotesSoft(); if(!n) return pinMsg(PH_OFF); delete n.pin; pinDialog();
   }
   async function phList(force){
     if(PH.list && !force) return PH.list;
@@ -716,11 +716,15 @@
     var u = URL.createObjectURL(await r.blob()); PH.urls[p.path] = u; return u;
   }
   async function phBlob(p){ var r = await fetch(await phUrl(p)); return r.blob(); }
+  /* Notizen (PIN, Körperfett, Vergleiche). Bei Ladefehler wirft die Funktion – nie mit leerem Stand weiterarbeiten, sonst überschreibt das nächste Speichern alles */
   async function phNotes(){
     if(PH.notes) return PH.notes;
-    try{ var rows = await rest("GET", "?select=data&id=eq.photonotes"); PH.notes = (rows && rows[0] && rows[0].data) || { notes: {} }; }catch(_){ PH.notes = { notes: {} }; }
+    var rows = await rest("GET", "?select=data&id=eq.photonotes"); if(PH.notes) return PH.notes;
+    PH.notes = (rows && rows[0] && rows[0].data) || { notes: {} };
     PH.notes.notes = PH.notes.notes || {}; return PH.notes;
   }
+  async function phNotesSoft(){ try{ return await phNotes(); }catch(_){ return null; } }   // null = gerade nicht ladbar
+  var PH_OFF = "Keine Verbindung – bitte gleich nochmal.";
   async function phSaveNotes(){ await upsert([{ id: "photonotes", data: PH.notes }]); }
   function today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function deDate(day){ try{ return new Date(day + "T12:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" }); }catch(_){ return day; } }
@@ -730,11 +734,11 @@
     var row = document.getElementById("gphRow"); if(!row) return;
     var L; try{ L = await phList(); }catch(e){ row.innerHTML = '<p class="pc-sub" style="margin:0">Fotos konnten nicht geladen werden.</p>'; return; }
     if(!L.length){ row.innerHTML = '<p class="pc-sub" style="margin:0">Noch keine Fotos. Am besten alle 2–3 Wochen, morgens, gleiches Licht, gleiche Pose. Zu jedem Foto schätzt Claude den Körperfettanteil.</p>'; return; }
-    var nt0 = await phNotes(), KF = nt0.kfa || {};
+    var ntOk = await phNotesSoft(), nt0 = ntOk || { notes: {} }, KF = nt0.kfa || {};
     var lastK = L.map(function(p){ return { p: p, k: KF[p.name] }; }).find(function(x){ return x.k && x.k.kfa; });
     var kLine = lastK ? '<p class="pc-sub gph-k">Körperfett (KI-Schätzung, ' + deDate(lastK.p.day) + '): <b>' + kfaTxt(lastK.k) + '</b>' + (lastK.k.von && lastK.k.bis ? ' · Spanne ' + lastK.k.von + '–' + lastK.k.bis + ' %' : '') + '</p>' : '';
     // Fotos ohne Körperfett-Schätzung (z. B. vor dem Update hochgeladen) einmal nachträglich schätzen
-    if(!PH.kfaRun){ PH.tried = PH.tried || {}; var miss = L.filter(function(p){ return !KF[p.name] && !PH.tried[p.name]; }).slice(0, 5); miss.forEach(function(p){ PH.tried[p.name] = 1; });
+    if(ntOk && !PH.kfaRun){ PH.tried = PH.tried || {}; var miss = L.filter(function(p){ return !KF[p.name] && !PH.tried[p.name]; }).slice(0, 5); miss.forEach(function(p){ PH.tried[p.name] = 1; });
       if(miss.length){ PH.kfaRun = true; (async function(){ for(var i = 0; i < miss.length; i++){ try{ await phKfa(miss[i].name, miss[i].day, await phBlob(miss[i])); }catch(_){} } PH.kfaRun = false; })(); } }
     if(!PH.open){
       row.innerHTML = '<button class="gph-lock" data-gph="unlock">' + LOCK_IC + '<span>' + L.length + (L.length === 1 ? ' Foto' : ' Fotos') + ' ausgeblendet</span><em>Anzeigen</em></button>';
@@ -746,7 +750,7 @@
     row.insertAdjacentHTML("afterend", '<div id="gphK">' + kLine + '<button class="link sm" data-gph="lock" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--muted)"><span style="width:15px;height:15px;display:inline-flex">' + LOCK_IC + '</span>Fotos ausblenden</button></div>');
     var cmp = document.getElementById("gphCmp"); if(cmp) cmp.style.display = L.length >= 2 ? "" : "none";
     L.slice(0, 30).forEach(function(p){ phUrl(p).then(function(u){ var im = row.querySelector('img[data-src="' + p.path + '"]'); if(im) im.src = u; }).catch(function(){}); });
-    var n = await phNotes(); var last = L[0] && n.notes[L[0].name];
+    var last = L[0] && nt0.notes[L[0].name];
     var nt = document.getElementById("gphNote"); if(nt) nt.innerHTML = last ? "<b>Letzter Vergleich (" + deDate(L[0].day) + " vs. " + deDate(last.vs) + "):</b> " + esc2(last.kurz || last.text) : "";
   }
   function kgOn(day){ try{ var x = (S.body || []).filter(function(e){ return e.d <= day; }).sort(function(p, q){ return p.d < q.d ? 1 : -1; })[0]; return x ? x.kg : null; }catch(_){ return null; } }
@@ -755,7 +759,7 @@
     var info = ""; try{ var nu = NU(); info = ((nu.sex === "f" || nu.sex === "w") ? "Frau" : nu.sex === "m" ? "Mann" : "Geschlecht unbekannt") + (nu.height ? ", " + nu.height + " cm" : "") + (nu.age ? ", " + nu.age + " Jahre" : ""); }catch(_){}
     var kg = kgOn(day);
     try{
-      toast2("Körperfett wird geschätzt …");
+      await phNotes(); toast2("Körperfett wird geschätzt …");
       var r = await SAMPLE.json('Fortschrittsfoto einer Person (' + info + (kg ? ", " + kg + " kg" : "") + ', Krafttraining). Schätze den Körperfettanteil visuell anhand sichtbarer Definition (Bauch, Taille, Schultern, Arme, Venen). ' +
         'Licht, Pose und Pump können täuschen – gib eine realistische Spanne. Wenn auf dem Foto kein Oberkörper erkennbar ist, setze "auswertbar" auf false.\n' +
         'Antworte NUR mit JSON: {"kfa":Zahl,"von":Zahl,"bis":Zahl,"kurz":"ein Satz, woran du es festmachst","auswertbar":true/false}', { images: [blob], modelTier: "default" });
@@ -790,7 +794,7 @@
   async function phView(path){
     if(!PH.open) return pinDialog();
     var L = await phList(); var p = L.find(function(x){ return x.path === path; }); if(!p) return;
-    var u = await phUrl(p); var NT = await phNotes(), n = NT.notes[p.name], k = (NT.kfa || {})[p.name];
+    var u = await phUrl(p); var NT = (await phNotesSoft()) || { notes: {} }, n = NT.notes[p.name], k = (NT.kfa || {})[p.name];
     modal('<h3>' + deDate(p.day) + '</h3><img src="' + u + '" alt="Fortschrittsfoto" style="width:100%;border-radius:16px;display:block;margin-bottom:12px">' +
       (k && k.kfa ? '<p><b>Körperfett ca. ' + String(k.kfa).replace(".", ",") + ' %</b>' + (k.von && k.bis ? ' (Spanne ' + k.von + '–' + k.bis + ' %)' : '') + (k.kurz ? ' – ' + esc2(k.kurz) : '') + '</p>' : k && k.none ? '<p class="nu-hint">Körperfett auf diesem Foto nicht schätzbar.</p>' : '') +
       (n ? '<p><b>Vergleich mit ' + deDate(n.vs) + ':</b> ' + esc2(n.text) + '</p>' : '') +
@@ -798,7 +802,7 @@
   }
   async function phDelete(path){
     try{ await stor("DELETE", "object/photos", JSON.stringify({ prefixes: [path] }), "application/json"); PH.list = null;
-      try{ var nm = path.split("/").pop(), NT = await phNotes(); if(NT.kfa && NT.kfa[nm]){ delete NT.kfa[nm]; await phSaveNotes(); } }catch(_){} try{ closeModal(); }catch(_){} toast2("Foto gelöscht"); phRefresh(); }
+      try{ var nm = path.split("/").pop(), NT = await phNotes(); if((NT.kfa && NT.kfa[nm]) || NT.notes[nm]){ if(NT.kfa) delete NT.kfa[nm]; delete NT.notes[nm]; await phSaveNotes(); } }catch(_){} try{ closeModal(); }catch(_){} toast2("Foto gelöscht"); phRefresh(); }
     catch(e){ toast2("Löschen fehlgeschlagen: " + (e.message || e.code)); }
   }
   async function phCompareDialog(){
@@ -826,7 +830,7 @@
     var kgA = null, kgB = null; try{ var bl = (S.body || []); var f = function(day){ var x = bl.filter(function(e){ return e.d <= day; }).sort(function(p, q){ return p.d < q.d ? 1 : -1; })[0]; return x ? x.kg : null; }; kgA = f(a.day); kgB = f(b.day); }catch(_){}
     modal('<h3>Claude vergleicht …</h3><p>' + deDate(b.day) + ' → ' + deDate(a.day) + '</p>');
     try{
-      var res = await SAMPLE.json('Du bekommst zwei Fortschrittsfotos derselben Person (' + info + ') in einer Diät-/Cut-Phase mit Krafttraining. Bild 1 = früher (' + b.day + (kgB ? ", " + kgB + " kg" : "") + '), Bild 2 = jetzt (' + a.day + (kgA ? ", " + kgA + " kg" : "") + ').\n' +
+      await phNotes(); var res = await SAMPLE.json('Du bekommst zwei Fortschrittsfotos derselben Person (' + info + ') in einer Diät-/Cut-Phase mit Krafttraining. Bild 1 = früher (' + b.day + (kgB ? ", " + kgB + " kg" : "") + '), Bild 2 = jetzt (' + a.day + (kgA ? ", " + kgA + " kg" : "") + ').\n' +
         'Vergleiche sachlich und konkret, was sich sichtbar verändert hat (Bauch, Taille, Brust, Schultern, Arme, Rücken, Definition). Berücksichtige, dass Licht, Pose und Pump das Bild verfälschen können, und sag es, wenn die Fotos schlecht vergleichbar sind.\n' +
         'Antworte NUR mit JSON: {"kurz":"ein Satz Fazit","text":"3–5 Sätze Details","kfa_jetzt":Zahl oder null,"vergleichbar":true/false}',
         { images: [await phBlob(b), await phBlob(a)], modelTier: "default" });
@@ -853,7 +857,7 @@
   document.addEventListener("input", function(ev){ var t = ev.target; if(!t || (t.id !== "gpinA" && t.id !== "gpinB")) return;
     var isSet = !!document.querySelector('[data-gph="pinset"]'), A = document.getElementById("gpinA"), B = document.getElementById("gpinB");
     if(isSet){ if(t.id === "gpinB" && B.value.length >= 4 && B.value.length === A.value.length) pinSet(); return; }
-    if(A.value.length >= 4){ var v = A.value; phNotes().then(function(n){ return n.pin ? pinHash(v).then(function(h){ if(h === n.pin.h && A.value === v){ PH.open = true; closeModal(); phRefresh(); } }) : null; }); } });
+    if(A.value.length >= 4){ var v = A.value; phNotes().then(function(n){ return n.pin ? pinHash(v).then(function(h){ if(h === n.pin.h && A.value === v){ PH.open = true; closeModal(); phRefresh(); } }) : null; }).catch(function(){}); } });
   document.addEventListener("keydown", function(ev){ if(ev.key !== "Enter" || !ev.target || !/^gpin/.test(ev.target.id || "")) return; ev.preventDefault();
     var id = ev.target.id; if(id === "gpinPw") pinReset(); else if(document.querySelector('[data-gph="pinset"]')){ if(id === "gpinA") document.getElementById("gpinB").focus(); else pinSet(); } else pinOk(); });
   document.addEventListener("change", function(ev){ if(ev.target && ev.target.id === "gphIn"){ var f = ev.target.files && ev.target.files[0]; ev.target.value = ""; phUpload(f); } });
@@ -909,7 +913,7 @@
     var todo = P.items.filter(function(x){ return x && x.name && x.data && /^[\w.-]+\.jpe?g$/i.test(x.name) && !have[x.name]; }), n = 0;
     for(var i = 0; i < todo.length; i++){ if(onStep) onStep(i + 1, todo.length);
       try{ await stor("POST", "object/photos/" + uid + "/" + todo[i].name, await dataToBlob(todo[i].data), "image/jpeg"); n++; }catch(_){} }
-    var N = await phNotes(); N.kfa = N.kfa || {}; var ch = false;
+    var N = await phNotesSoft(); if(!N){ PH.list = null; phRefresh(); return n; } N.kfa = N.kfa || {}; var ch = false;
     Object.keys(P.notes || {}).forEach(function(k){ if(!N.notes[k]){ N.notes[k] = P.notes[k]; ch = true; } });
     Object.keys(P.kfa || {}).forEach(function(k){ if(!N.kfa[k]){ N.kfa[k] = P.kfa[k]; ch = true; } });
     if(ch){ try{ await phSaveNotes(); }catch(_){} }
@@ -948,6 +952,8 @@
       if(keys.length >= 7 && x.active != null){
         var avg = keys.reduce(function(s, d){ return s + D[d].active; }, 0) / keys.length;
         bonus = Math.max(-250, Math.min(250, Math.round((x.active - avg) * 0.75 / 10) * 10));
+        // Der heutige Tag ist erst abends vergleichbar: bis 21 Uhr nur zusätzliche Bewegung anrechnen, nicht abziehen
+        if(bonus < 0 && k === today() && new Date().getHours() < 21) bonus = 0;
       }
       return { steps: x.steps, active: x.active, bonus: bonus, n: keys.length };
     }

@@ -2121,6 +2121,9 @@ async function cloudPump(id){
     if(id==="nutri"){ try{ const snap=await Promise.race([userCol().doc("nutri").get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),6000))]);
         const rd=snap && snap.exists && snap.data(); if(rd){ const r=JSON.parse(JSON.stringify(rd)); const m=nutriMerge(body, r);
           if(!nutriSame(m, body) && S.nutri){ const add=nutriMerge(S.nutri, r); S.nutri=add; saveLocal(); nutriRerender(); } body=m; } }catch(_){ } }
+    if(id==="body"){ try{ const snap=await Promise.race([userCol().doc("body").get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),6000))]);
+        const rd=snap && snap.exists && snap.data(); if(rd){ const m=bodyMerge(body, JSON.parse(JSON.stringify(rd)));
+          if(bodySig(m)!==bodySig(body)){ const l=bodyMerge(bodyDoc(), m); S.body=l.entries; S.bodyDel=l.del; saveLocal(); } body=m; } }catch(_){ } }
     let ok=false;
     for(let i=0;i<2;i++){ try{ await Promise.race([userCol().doc(id).set(body), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),12000))]); ok=true; break; }
       catch(e){ const net=!navigator.onLine || (e && ["unavailable","timeout","deadline-exceeded","resource_exhausted"].includes(e.code));
@@ -2157,6 +2160,12 @@ async function initCloud(){
     else if(id===OWNER_ID && S.mode!=="owner"){ S.mode="owner"; try{ ownerSetup(); }catch(_){} saveLocal(); renderAll(); }   // z. B. nach Neuinstallation: Anmeldung dauerte länger als 9 s → fälschlich als neuer Nutzer markiert
     const snap = await userCol().get();
     let changed=false, remoteActive=null, remoteSettings=null;
+    // Löschliste abgleichen, bevor Trainings zusammengeführt werden. Liegt ein Training trotz Eintrag lokal vor, wurde es bewusst wiederhergestellt.
+    delRestore(S.history.map(h=>h.id));
+    { const dd=snap.docs.find(d=>d.id==="deleted"), rd=(dd&&dd.data())||{}; const back=new Set([...(rd.back||[]), ...(S.undel||[])]);
+      const ids=[...new Set([...(S.deleted||[]), ...(rd.ids||[])])].filter(id=>!back.has(id)); const gone=new Set(ids);
+      if(S.history.some(h=>gone.has(h.id))){ S.history=S.history.filter(h=>!gone.has(h.id)); changed=true; }
+      S.deleted=ids; S.undel=[...back]; if(ids.length!==(rd.ids||[]).length || back.size!==(rd.back||[]).length) saveDeleted(); }
     const known = new Set(S.history.map(h=>h.id));
     snap.docs.forEach(d=>{
       // Cloud-Daten kommen schreibgeschützt (eingefroren) an – als echte Kopie übernehmen, sonst scheitern spätere Änderungen in Safari
@@ -2175,22 +2184,25 @@ async function initCloud(){
         else { const remoteNewer=(data.upd||0) >= (loc.upd||0); const m = remoteNewer ? nutriMerge(data, loc) : nutriMerge(loc, data);
           S.nutri=m; changed=true; if(!remoteNewer || !nutriSame(m, data)){ m.upd=Math.max(Date.now(), (data.upd||0)+1); cloudSet("nutri", m); } }
         nutriSeenSet(S.nutri); }
-      else if(d.id==="body"){ const loc=new Map((S.body||[]).map(x=>[x.d,x])); (data.entries||[]).forEach(x=>{ if(!loc.has(x.d)) loc.set(x.d,x); }); const merged=[...loc.values()]; if(merged.length!==(S.body||[]).length){ S.body=merged; changed=true; } const sig=l=>JSON.stringify([...l].sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0).map(x=>[x.d,x.kg])); if(sig(merged)!==sig(data.entries||[])) cloudSet("body", {entries:merged}); }
+      else if(d.id==="body"){ const m=bodyMerge(bodyDoc(), data); if(bodySig(m)!==bodySig(bodyDoc())){ S.body=m.entries; S.bodyDel=m.del; changed=true; } if(bodySig(m)!==bodySig(data)) cloudSet("body", m); }
       else if(d.id.startsWith("w") && (S.deleted||[]).includes(data.id)){ d.id && userCol().doc(d.id).delete().catch(()=>{}); }
       else if(d.id.startsWith("w") && !known.has(data.id)){ S.history.push(data); known.add(data.id); changed=true; }
       else if(d.id.startsWith("w") && (data.edited||0)>0){ const i=S.history.findIndex(x=>x.id===data.id); if(i>=0 && (data.edited||0)>(S.history[i].edited||0)){ S.history[i]=data; delete PR_CACHE[data.id]; changed=true; } }
+      // offline bearbeitet: lokaler Stand ist neuer → hochladen
+      if(d.id.startsWith("w")){ const l=S.history.find(x=>x.id===data.id); if(l && (l.edited||0)>(data.edited||0)) pushHistory(l); }
     });
     // lokale, noch nicht hochgeladene Workouts hochladen
     const remoteIds = new Set(snap.docs.map(d=>d.id));
-    for(const h of S.history){ if(!remoteIds.has("w"+h.id)){ await pushHistory(h); } }
+    for(const h of S.history){ if(!remoteIds.has("w"+h.id)){ pushHistory(h); } }
     if(remoteSettings && !localStorage.getItem(LS_KEY+"-setlocal")){ if(remoteSettings.rest) S.settings.rest = remoteSettings.rest; if(remoteSettings.plan) S.settings.plan=remoteSettings.plan; ["workouts","days","planName","profile","resets","steps","stacks"].forEach(k=>{ if(remoteSettings[k]) S.settings[k]=remoteSettings[k]; }); if(Array.isArray(remoteSettings.workouts)) S.setupDone=true; if(remoteSettings.customEx) S.settings.customEx=remoteSettings.customEx; if(remoteSettings.plan||remoteSettings.customEx) buildPlan(); if(remoteSettings.order){ S.settings.order=remoteSettings.order; applyOrder(); } changed=true; }
     swapLegsOnce(); seedRecipesOnce(); try{ seedKantineOnce(); }catch(_){ } try{ favLabelFix(); }catch(_){ } try{ recSyncAll(); }catch(_){ } seedPhotoRefsOnce();
     const remoteDone = remoteActive && S.history.some(h=>h.start===remoteActive.start || String(h.id)===String(remoteActive.start));
-    if(remoteDone){ remoteActive=null; userCol().doc("active").delete().catch(()=>{}); }
+    const remoteCancelled = remoteActive && (S.cancelled||[]).includes(remoteActive.start);   // verworfen, bevor der Server es mitbekam
+    if(remoteDone || remoteCancelled){ remoteActive=null; userCol().doc("active").delete().catch(()=>{}); }
     if(!S.active && remoteActive){ S.active = remoteActive; changed=true; }
     else if(S.active && (!remoteActive || (remoteActive.updated||0) < (S.active.updated||0))){ queueActive(); }
     else if(S.active && remoteActive && (remoteActive.updated||0) > (S.active.updated||0)){ S.active = remoteActive; changed=true; }
-    if(S.needPush && S.needPush.length){ for(const id of S.needPush){ const h=S.history.find(x=>x.id===id); if(h) await pushHistory(h); } S.needPush=[]; saveLocal(); }
+    if(S.needPush && S.needPush.length){ for(const id of S.needPush){ const h=S.history.find(x=>x.id===id); if(h) pushHistory(h); } S.needPush=[]; saveLocal(); }
     if(changed){ S.history.sort((a,b)=>b.start-a.start); saveLocal(); renderAll(); }
     stripFoodImages();
     nutriLive();
@@ -2268,7 +2280,18 @@ function stripFoodImages(){
     if(DB){ days.forEach(k=>cloudSet("f"+k, S.food[k])); if(nch) cloudSet("nutri", S.nutri); }
   }catch(e){}
 }
-async function pushHistory(h){ if(!DB) return; try{ await userCol().doc("w"+h.id).set(h); }catch(e){} }
+/* Trainings laufen über dieselbe Warteschlange wie Ernährung/Gewicht: bei schlechtem Netz wird automatisch erneut versucht */
+function pushHistory(h){ if(DB) cloudSet("w"+h.id, h); }
+/* Löschliste geräteübergreifend: gelöschte Trainings kommen nicht vom anderen Gerät zurück. undel = per Import bewusst wiederhergestellt */
+function delRestore(ids){ const s=new Set(ids); const back=(S.deleted||[]).filter(id=>s.has(id)); if(!back.length) return false;
+  S.deleted=S.deleted.filter(id=>!s.has(id)); S.undel=[...new Set([...(S.undel||[]), ...back])]; return true; }
+function saveDeleted(){ if(DB) cloudSet("deleted", {ids:S.deleted||[], back:S.undel||[]}); }
+/* Gewicht zusammenführen: je Tag gewinnt der zuletzt geänderte Wert (t), gelöschte Tage (del) bleiben gelöscht. a gewinnt bei Gleichstand */
+function bodyMerge(a, b){ const del={...(b.del||{})}; Object.entries(a.del||{}).forEach(([d,t])=>{ del[d]=Math.max(del[d]||0,t); });
+  const m=new Map(); (b.entries||[]).forEach(x=>m.set(x.d,x)); (a.entries||[]).forEach(x=>{ const o=m.get(x.d); if(!o || (x.t||0)>=(o.t||0)) m.set(x.d,x); });
+  return {entries:[...m.values()].filter(x=>!(del[x.d] && del[x.d]>=(x.t||0))), del}; }
+const bodySig=o=>JSON.stringify([(o.entries||[]).map(x=>[x.d,x.kg,x.t||0]).sort((p,q)=>p[0]<q[0]?-1:1), Object.entries(o.del||{}).sort()]);
+const bodyDoc=()=>({entries:S.body||[], del:S.bodyDel||{}});
 function queueActive(){
   if(!DB) return;
   activeDirty = true;
@@ -2733,8 +2756,9 @@ async function bkDoImport(){
   if(!d || !Array.isArray(d.history)){ toast("Das ist keine gültige Sicherung"); return; }
   const have=new Set(S.history.map(h=>h.id)); let n=0;
   d.history.forEach(h=>{ if(h && h.id && !have.has(h.id)){ S.history.push(h); have.add(h.id); n++; pushHistory(h); } });
+  if(delRestore(d.history.map(h=>h&&h.id))) saveDeleted();
   S.history.sort((a,b)=>b.start-a.start);
-  const bk=new Map((S.body||[]).map(x=>[x.d,x])); (d.body||[]).forEach(x=>{ if(!bk.has(x.d)) bk.set(x.d,x); }); S.body=[...bk.values()];
+  const bk=new Map((S.body||[]).map(x=>[x.d,x])); (d.body||[]).forEach(x=>{ if(!bk.has(x.d)) bk.set(x.d, (S.bodyDel||{})[x.d] ? {...x, t:Date.now()} : x); }); S.body=[...bk.values()];
   if(d.settings){ ["plan","customEx","order"].forEach(k=>{ if(d.settings[k] && !S.settings[k]) S.settings[k]=d.settings[k]; }); }
   S.imported=S.imported||{}; S.imported.all=true;
   const fd=bkMergeNutri(d);
@@ -2793,7 +2817,7 @@ function cmpTable(sets, prev, ed){
   let rows="";
   for(let i=0;i<n;i++){
     const a=sets[i], b=P[i], dl=setDelta(a,b);
-    rows += `<div class="cmp-r"${ed && a && b ? ` data-pv="${num(b.kg)||0}|${num(b.reps)||0}"`:""}><span class="cmp-n">${i+1}</span>${prev?`<span class="cmp-p">${b?setTxt(b):"–"}</span><span class="cmp-a">→</span>`:""}<span class="cmp-c">${a && ed ? `<span class="he-in"><input inputmode="decimal" data-he="${ed.ei}:${ed.si[i]}:kg" value="${a.kg!=null?fmtNum(a.kg):""}" aria-label="Gewicht Satz ${i+1}"><i>×</i><input inputmode="numeric" data-he="${ed.ei}:${ed.si[i]}:reps" value="${a.reps??""}" aria-label="Wiederholungen Satz ${i+1}"></span>` : a?setTxt(a):"–"}</span><span class="cmp-d ${dl.cls}">${prev?dl.txt:""}</span></div>`;
+    rows += `<div class="cmp-r"${ed && a && b ? ` data-pv="${num(b.kg)||0}|${num(b.reps)||0}"`:""}><span class="cmp-n">${i+1}</span>${prev?`<span class="cmp-p">${b?setTxt(b):"–"}</span><span class="cmp-a">→</span>`:""}<span class="cmp-c">${a && ed ? `<span class="he-in"><input inputmode="decimal" data-he="${ed.ei}:${ed.si[i]}:kg" value="${a.kg!=null?String(Math.round(a.kg*100)/100).replace(".",","):""}" aria-label="Gewicht Satz ${i+1}"><i>×</i><input inputmode="numeric" data-he="${ed.ei}:${ed.si[i]}:reps" value="${a.reps??""}" aria-label="Wiederholungen Satz ${i+1}"></span>` : a?setTxt(a):"–"}</span><span class="cmp-d ${dl.cls}">${prev?dl.txt:""}</span></div>`;
   }
   return `<div class="cmp${prev?"":" solo"}">${rows}${prev?`<div class="cmp-f">Links: ${pd}</div>`:""}</div>`;
 }
@@ -3756,7 +3780,7 @@ const bodyOld = x => !!(S.nutri&&S.nutri.weighBase) && x.d < S.nutri.weighBase;
 function bodySorted(){ const b=(S.nutri&&S.nutri.weighBase)||""; return (S.body||[]).filter(x=>x && x.d>=b).sort((a,b)=>a.d<b.d?-1:1); }
 function avg7(list, i){ const d=new Date(list[i].d); const from=new Date(d); from.setDate(d.getDate()-6); const f=todayKey(from);
   const w=list.filter(x=>x.d>=f && x.d<=list[i].d); return w.reduce((t,x)=>t+x.kg,0)/w.length; }
-function saveBody(){ saveLocal(); if(DB) cloudSet("body", {entries:S.body}); }
+function saveBody(){ saveLocal(); if(DB) cloudSet("body", bodyDoc()); }
 function smoothPath(P){ if(!P.length) return ""; let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
   for(let i=0;i<P.length-1;i++){ const p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
     const c1=[p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6];
@@ -4191,6 +4215,7 @@ function stagnation(ex, raw){
   const lastW = ses[ses.length-1].weighted; ses = ses.filter(s=>s.weighted===lastW);
   if(ses.length<4) return null;
   if(!raw && ex.reset && !(ses[ses.length-1].t >= new Date(ex.reset.from+"T00:00:00").getTime())) return null;
+  if(!raw){ const nr=nextRec(ex); if(nr && nr.action==="up") return null; }   // Ziel erreicht → es wird gesteigert, kein gegenteiliger Vorschlag
   const val = s => s.v;
   let bestI=0; ses.forEach((s,i)=>{ if(val(s) > val(ses[bestI])*1.005) bestI=i; });
   const pr = lastPrDate(ex.id); if(pr && pr>ses[bestI].t){ const i=ses.findIndex(s=>s.t>=pr); if(i>=0) bestI=i; }   // Bestwert-Feier und Stagnation passen zusammen
@@ -4273,7 +4298,7 @@ function stagBox(ex, mode="full"){
   const pl=stagPlanFor(ex); if(!pl) return "";
   const at=stagApplyTxt(pl.apply, ex);
   return `<div class="stg-box" data-ex="${ex.id}" data-mode="full">
-    <div class="stg-h">⚠ Seit ${st.weeks} Wochen kein Fortschritt · Nächstes Mal: <b>${esc(pl.title)}</b></div>
+    <div class="stg-h">⚠ Seit ${st.weeks} Wochen kein Fortschritt · Vorschlag: <b>${esc(pl.title)}</b></div>
     <div class="stg-x">${esc(pl.text)}</div>
     <div class="stg-f"><span>${pl.src==="claude"?"Claude-Analyse dieser Übung":fresh&&c.status==="error"?"Regel-Analyse (Claude nicht erreichbar)":"Regel-Analyse"}</span>${pl.src!=="claude"?`<button class="link sm" data-act="stgAiGo" data-ex="${ex.id}">Mit Claude analysieren</button>`:""}${pl.apply?`<button class="rc-apply" data-act="stgApply" data-ex="${ex.id}">Übernehmen${at?": "+esc(at):""}</button>`:""}</div>
   </div>`;
@@ -4304,6 +4329,7 @@ function stagnationList(){ return PLAN.workouts.flatMap(w=>w.exercises.map(e=>({
 function stagStatus(e){
   const l=lastNFor(e.id,1)[0];
   if(e.reset && l && !(l.date >= new Date(e.reset.from+"T00:00:00").getTime())) return {kind:"reset", text:`Umstellung läuft: nächstes Mal ${e.reset.kg!=null?fmtNum(e.reset.kg)+" kg":""}`.trim(), detail:e.reset.why||""};
+  { const nr=nextRec(e); if(nr && nr.action==="up") return {kind:"up", text:`Ziel erreicht – nächstes Mal ${nr.kg!=null?fmtNum(nr.kg)+" kg":"schwerer"}`, detail:nr.reason||""}; }
   if(!stagnation(e)){ const ji=l? jumpInfo(e, Math.max(...l.sets.map(s=>s.kg||0))) : null;
     return {kind:"jump", text:"Gerade gesteigert – neue Stufe aufbauen", detail: ji? `Gewicht von ${fmtNum(ji.pw)} auf ${fmtNum(Math.max(...l.sets.map(s=>s.kg||0)))} kg erhöht. Erst wenn sich auf der neuen Stufe nichts mehr tut, gibt es eine neue Strategie.` : ""}; }
   const c=(S.stagAi||{})[e.id]; return {kind:"open", text: c && c.key===stagKey(e.id) && c.status==="done" ? c.item.title : "Antippen für die Analyse", detail:""};
@@ -4512,10 +4538,10 @@ function nuCalc(n){
     perWeek = surplus*7/7700;                                          // grobe Obergrenze, Muskelgewebe braucht weniger Energie pro kg
     if(tKg) weeks = Math.ceil((tKg-kg)/perWeek);
   }
+  const adj = mode==="cut" ? (+n.kcalAdj||0) : 0; kcal += adj;        // vor den Makros, damit deren Summe zum Ziel passt
   const protein = Math.round(kg*(mode==="cut"?1.8:1.6));
   const fat = Math.round(Math.max(kg*0.8, kcal*0.22/9));
   const carbs = Math.max(0, Math.round((kcal - protein*4 - fat*9)/4));
-  const adj = mode==="cut" ? (+n.kcalAdj||0) : 0; kcal += adj;
   return {mifflin, katch, bmr, tdee, formulaTdee, realUsed: !!(rt&&rt.ready), lbm, tKg, tKfaFromKg, mode, goal, surplus, adj, kcal:Math.round(kcal/10)*10, perWeek, weeks, protein, fat, carbs, note};
 }
 
@@ -4665,7 +4691,9 @@ function cutStats(){
   const perWeek = pace!=null && pace<0 ? -pace : plan;
   const weeksLeft = cur>c.targetKg ? (cur-c.targetKg)/perWeek : 0;
   let advice=null;
-  if(days>=14 && pace!=null && !(n.useReal && realTdee().ready)){
+  // Nach einer Anpassung 14 Tage warten: das Tempo reagiert verzögert, sonst ließe sich der Vorschlag beliebig oft übernehmen
+  const adjT = c0.adjAt ? new Date(c0.adjAt+"T12:00:00").getTime()+14*864e5 : 0, waitTo = adjT>Date.now() ? adjT : null;
+  if(!waitTo && days>=14 && pace!=null && !(n.useReal && realTdee().ready)){
     const loss=-pace;
     if(loss < plan*0.5) advice={d:-150, t:`Du verlierst ${fmtNum(Math.round(loss*100)/100)} kg/Woche statt ${fmtNum(Math.round(plan*100)/100)}. Senke die Kalorien um 150 kcal.`};
     else if(loss > Math.max(plan*1.5, c.startKg*0.01)) advice={d:+150, t:`Du verlierst ${fmtNum(Math.round(loss*100)/100)} kg/Woche – schneller als geplant. Erhöhe die Kalorien um 150 kcal, um Muskeln zu schützen.`};
@@ -4679,7 +4707,7 @@ function cutStats(){
     const before=avg(pre.slice(-2)), now=avg(post.slice(-2));     // Mittel der letzten 2 Einheiten vor bzw. im Cut
     if(before>0 && now<before*0.95) down.push(e.name);
   });
-  return {c, days, week, cur, pace, plan, lost, total, prog, weeksLeft, advice, down, tracked};
+  return {c, days, week, cur, pace, plan, lost, total, prog, weeksLeft, advice, waitTo, down, tracked};
 }
 function renderCutCard(compact){
   const st=cutStats(); if(!st) return "";
@@ -4693,7 +4721,7 @@ function renderCutCard(compact){
     <div class="fb-t" style="margin:8px 0 4px"><i style="width:${Math.round(st.prog*100)}%;background:var(--good)"></i></div>
     <div class="nu-hint" style="margin-top:4px">${Math.abs(st.lost)<0.05?`Start heute`:st.lost>0?`−${f1(st.lost)} kg geschafft`:`+${f1(-st.lost)} kg seit Start`} · ${Math.round(st.prog*100)} %${eta?` · Ziel ca. ${eta}`:""}</div>
     <div class="cut-pace"><span>Tempo</span><b>${st.pace==null?"noch zu wenig Daten":`${st.pace<=0?"−":"+"}${fmtNum(Math.round(Math.abs(st.pace)*100)/100)} kg/Woche`}</b><em>Plan −${fmtNum(Math.round(st.plan*100)/100)} kg</em></div>
-    ${st.advice?`<div class="cut-adv"><p>${st.advice.t}</p><button class="m-btn pri" data-act="cutAdj" data-d="${st.advice.d}">${st.advice.d>0?"+":"−"}150 kcal übernehmen</button></div>`:(st.days>=14&&st.pace!=null?`<div class="nu-hint good">Tempo passt – Kalorien so lassen.</div>`:"")}
+    ${st.advice?`<div class="cut-adv"><p>${st.advice.t}</p><button class="m-btn pri" data-act="cutAdj" data-d="${st.advice.d}">${st.advice.d>0?"+":"−"}150 kcal übernehmen</button></div>`:st.waitTo?`<div class="nu-hint">Kalorienziel angepasst – nächste Prüfung ab ${sDate(st.waitTo)}.</div>`:(st.days>=14&&st.pace!=null?`<div class="nu-hint good">Tempo passt – Kalorien so lassen.</div>`:"")}
     ${st.tracked?(st.down.length? (()=>{ const n=st.down.length, t=`${n===1?esc(st.down[0]):n+" Übungen"} > 5 % schwächer als vor dem Cut. ${n>1?"Defizit etwas senken, genug Eiweiß.":"Im Blick behalten."}`;
       return n>1? `<details class="cut-str warn"><summary><b>Kraft gesunken</b>${t}</summary><div class="cs-l">${st.down.map(esc).join(" · ")}</div></details>` : `<div class="cut-str warn"><b>Kraft gesunken</b>${t}</div>`; })() : `<div class="cut-str">✓ Kraft stabil – keine Übung > 5 % schwächer.</div>`):""}
     ${today?"":`<button class="m-btn" data-act="goWeight">Gewicht heute eintragen</button>`}
@@ -4814,13 +4842,13 @@ function dayTargets(k){ k=k||todayKey(); const d=(S.food||{})[k], today=todayKey
 /* Kalorien-Woche: 7 Tage bis zum gewählten Tag, Ziellinie, Schnitt der erfassten Tage */
 function kcalWeek(k, T){
   const end=new Date(k+"T12:00:00"), days=[];
-  for(let i=6;i>=0;i--){ const d=new Date(end); d.setDate(d.getDate()-i); const dk=todayKey(d); const has=MEALS.some(([m])=>(((S.food||{})[dk]||{})[m]||[]).length); days.push({dk, d, v:has?Math.round(dayTotals(dk).kcal):null, today:dk===todayKey()}); }
+  for(let i=6;i>=0;i--){ const d=new Date(end); d.setDate(d.getDate()-i); const dk=todayKey(d); const has=MEALS.some(([m])=>(((S.food||{})[dk]||{})[m]||[]).length); days.push({dk, d, v:has?Math.round(dayTotals(dk).kcal):null, g:(dk===k?T:(dayTargets(dk)||T)).kcal, today:dk===todayKey()}); }
   const full=days.filter(x=>x.v!=null && !x.today);
   const avg=full.length? Math.round(full.reduce((a,x)=>a+x.v,0)/full.length) : null;
   const max=T.kcal*1.3; const H=96;
-  const bars=days.map(x=>{ const over=x.v!=null && x.v>T.kcal; const h=x.v? Math.min(H, Math.max(3, x.v/max*H)) : 3; const cap=x.v!=null && x.v>max;
+  const bars=days.map(x=>{ const over=x.v!=null && x.v>x.g; const h=x.v? Math.min(H, Math.max(3, x.v/max*H)) : 3; const cap=x.v!=null && x.v>max;
     return `<div class="kw-c ${x.dk===k?"sel":""}" data-act="foodDayGo" data-k="${x.dk}"><div class="kw-b"><i class="${x.v==null?"none":over?"over":"ok"} ${x.today?"td":""} ${cap?"cap":""}" style="height:${h}px"></i></div><span>${x.d.toLocaleDateString("de-DE",{weekday:"short"}).replace(".","").slice(0,2)}</span></div>`; }).join("");
-  const diff = avg!=null ? avg-T.kcal : null;
+  const diff = avg!=null ? avg-Math.round(full.reduce((a,x)=>a+x.g,0)/full.length) : null;   // gegen die Ziele der jeweiligen Tage
   return `<div class="pcard kw"><div class="kw-h"><b>Kalorien-Woche</b>${avg!=null?`<span>Ø <b class="${diff>0?"bad":"good"}">${avg.toLocaleString("de-DE")}</b> kcal${full.length<6?` · ${full.length} ${full.length===1?"Tag":"Tage"}`:""}</span>`:`<span>noch keine vollen Tage</span>`}</div>
     <div class="kw-g"><div class="kw-t" style="bottom:${(T.kcal/max*H)+18}px"><em>${T.kcal.toLocaleString("de-DE")}</em></div>${bars}</div>
     ${avg!=null?`<p class="kw-n">${diff>0?`Im Schnitt ${diff.toLocaleString("de-DE")} kcal über dem Ziel`:`Im Schnitt ${(-diff).toLocaleString("de-DE")} kcal unter dem Ziel – passt für den Cut`}.</p>`:""}</div>`;
@@ -5015,7 +5043,7 @@ function favToggle(){
   const cur={...e.it, name:g("name").trim()||e.it.name||"Mahlzeit", kcal:num(g("kcal"))||0, p:num(g("p"))||0, c:num(g("c"))||0, f:num(g("f"))||0};
   const ss=sumSides(e.it.sides), favV={...cur}; ["kcal","p","c","f"].forEach(k=>favV[k]=cur[k]+ss[k]); if((e.it.sides||[]).length) favV.parts=[cur.parts, "mit "+e.it.sides.map(s=>s.name).join(", ")].filter(Boolean).join(" · ");
   const L=favList(); const i=L.findIndex(f=>f.name===cur.name);
-  if(i>=0){ L.splice(i,1); toast("Aus Favoriten entfernt"); } else { L.unshift({id:"fv"+Date.now().toString(36), ...pickVals(favV)}); if(L.length>30) L.pop(); toast("Als Favorit gespeichert"); }
+  if(i>=0){ L.splice(i,1); toast("Aus Favoriten entfernt"); } else { L.unshift({id:"fv"+Date.now().toString(36), ...pickVals(favV)}); toast("Als Favorit gespeichert"); }
   saveNutri(); e.it={...e.it, ...cur}; foodEditor(e.it, e.meal, e.idx);
 }
 function favAdd(id){
@@ -5933,7 +5961,9 @@ function shopPicker(cat){
    → Sportnahrung → Getränke → Drogerie & Haushalt → Tiefkühl kurz vor der Kasse (bleibt kalt) */
 const SHOP_CATS=["Obst & Gemüse","Brot & Backwaren","Fleisch & Fisch","Kühlregal","Trockenware & Konserven","Süßes & Snacks","Sport & Protein","Getränke","Drogerie & Haushalt","Tiefkühl","Sonstiges"];
 const SHOP_RULES=[
-  [/tiefkühl|\btk[- ]|gefroren|tiefgefroren|pizza|eis\b|pommes/,"Tiefkühl"],
+  [/dicksaft|pizzatomate|pizzasauce|pizzasoße|gehackte tomaten/,"Trockenware & Konserven"],
+  [/tiefkühl|\btk[- ]|gefroren|tiefgefroren|pizza(?!teig|käse|schinken|gewürz)|(?:^|[^r])eis\b|beereis\b|wassereis\b|pommes/,"Tiefkühl"],   // „Reis“ ist kein „Eis“
+  [/[a-zäöü]saft\b|^saft\b|schorle|wasser\b|eistee/,"Getränke"],
   [/whey|protein|kreatin|creatin|riegel|eaa|bcaa/,"Sport & Protein"],
   [/schokolade|chips|gummibär|haribo|kekse|cookies|süßigkeit|bonbon|nüsse|nussmix|studentenfutter|popcorn|cracker|salzstangen|flips|waffel|nutella/,"Süßes & Snacks"],
   [/pulver|tomatenmark|passiert|stückige tomaten|dose|konserve|erdnussbutter|nudel|penne|spaghetti|fusilli|reis\b|reis |haferflocken|hafer|mehl|zucker|bohnen|kichererbsen|linsen|öl\b|olivenöl|essig|gewürz|salz|pfeffer|brühe|müsli|granola|nüsse|mandel|erdnüss|honig|sauce|soße|ketchup|senf|mayo|kaffee|tee\b|kakao|backpulver|hefe|gnocchi|couscous|bulgur|quinoa|cornflakes|marmelade|sirup|mais\b/,"Trockenware & Konserven"],
@@ -6847,7 +6877,7 @@ function cancelAsk(){
   modal(`<h3>Training verwerfen?</h3><p>Alle Eingaben dieses Trainings gehen verloren.</p>
     <button class="m-btn red" data-act="cancel">Verwerfen</button><button class="m-btn" data-act="closeModal">Abbrechen</button>`);
 }
-function cancel(){ S.active=null; persist(); closeModal(); closeEx(); closeTimer(); closeWorkout(); }
+function cancel(){ if(S.active) S.cancelled=[...(S.cancelled||[]), S.active.start].slice(-10); S.active=null; persist(); saveLocalNow(); clearTimeout(activeTimer); flushActive(); closeModal(); closeEx(); closeTimer(); closeWorkout(); }
 
 /* ================= Übungen per langem Drücken verschieben ================= */
 function applyOrder(){
@@ -6960,7 +6990,7 @@ document.addEventListener("click", ev=>{
     case "del": {
       const id=b.dataset.id; S.history=S.history.filter(x=>x.id!==id);
       S.deleted=(S.deleted||[]); if(!S.deleted.includes(id)) S.deleted.push(id);
-      saveLocal(); if(DB) userCol().doc("w"+id).delete().catch(()=>{});
+      if(S.undel) S.undel=S.undel.filter(x=>x!==id); saveLocal(); { const q=CQ["w"+id]; if(q){ q.next=null; delete q.failed; } } saveDeleted(); if(DB) userCol().doc("w"+id).delete().catch(()=>{});
       delete UI.histOpen[id]; closeModal(); closeHist(); renderHome(); toast("Training gelöscht"); break; }
     case "hist": openHistDetail(b.dataset.id); break;
     case "histEdit": { const h=S.history.find(x=>x.id===b.dataset.id); if(histEditable(h)){ UI.histEdit=h.id; histRerender(h.id); } break; }
@@ -7084,7 +7114,7 @@ document.addEventListener("click", ev=>{
         const rm = repMax(num(s.kg), num(s.reps), e.reps); row.querySelector(".rm").textContent = rm==null?"–":fmtNum(rm);
       } else renderEx();
       break; }
-    case "bodyDel": { const d=b.dataset.d; S.body=(S.body||[]).filter(x=>x.d!==d); saveBody(); renderHome(); const det=document.querySelector(".blist"); if(det) det.open=true; break; }
+    case "bodyDel": { const d=b.dataset.d; S.body=(S.body||[]).filter(x=>x.d!==d); S.bodyDel={...(S.bodyDel||{}), [d]:Date.now()}; saveBody(); renderHome(); const det=document.querySelector(".blist"); if(det) det.open=true; break; }
     case "exAiGo": { const id=b.dataset.ex; const pe=PLAN.workouts.flatMap(w=>w.exercises).find(e=>e.id===id); const ex=pe || (BASE_EX[id] && BASE_EX[id].reps ? {...BASE_EX[id], id} : null);
       const l=ex && lastNFor(id,1)[0]; if(!l) break; const key=String(l.date);
       if(S.recAi && S.recAi[id] && S.recAi[id].status==="error") delete S.recAi[id];
@@ -7288,7 +7318,7 @@ document.addEventListener("submit", ev=>{
   if((S.body||[]).some(x=>x.d===todayKey()) && !UI.bodyFix){ toast("Heute ist schon erfasst – morgen wieder"); return; }   // nur einmal täglich (Korrektur des heutigen Werts erlaubt)
   const v=num($("bodyIn").value);
   if(v==null || v<30 || v>300){ toast("Bitte Gewicht in kg eingeben, z. B. 82,4"); return; }
-  const k=todayKey(); S.body=(S.body||[]).filter(x=>x.d!==k); S.body.push({d:k, kg:Math.round(v*10)/10});
+  const k=todayKey(); S.body=(S.body||[]).filter(x=>x.d!==k); S.body.push({d:k, kg:Math.round(v*10)/10, t:Date.now()});
   const fixed=!!UI.bodyFix; UI.bodyEdit=false; UI.bodyFix=false; try{ kpHide(false); }catch(_){ } try{ document.activeElement && document.activeElement.blur(); }catch(_){ } saveBody(); renderHome(); toast(fmtNum(Math.round(v*10)/10)+" kg "+(fixed?"korrigiert":"eingetragen"));
 });
 // Diagramme: mit dem Finger seitlich abfahren -> Linie + Wert des nächsten Punkts

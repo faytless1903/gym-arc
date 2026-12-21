@@ -20,16 +20,17 @@
       ':root{--m-pb:0px}body .modal,body #bcScan{padding-left:0;padding-right:0;padding-top:8px}' +
       'body .modal-box,body #bcScan .bc-box{border-radius:26px 26px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}body .modal-box{max-height:calc(100dvh - var(--safe-t) - 8px)}' +
       '.gs-card{background:var(--tile);border-radius:14px;padding:0 14px}.gs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;font-size:16px}.gs-row+.gs-row{border-top:1px solid var(--line)}.gs-row.dis{color:var(--muted)}' +
-      '.gs-sw{position:relative;width:51px;height:31px;border-radius:16px;background:color-mix(in srgb,var(--muted) 45%,transparent);flex-shrink:0;transition:background .2s}.gs-sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}.gs-sw.on{background:var(--accent)}.gs-sw.on::after{transform:translateX(20px)}.gs-sw:disabled{opacity:.45}.gs-test[hidden]{display:none}' +
+      /* Aus/An-Umschalter: der Zustand steht als Wort da, gewählte Hälfte ist gefüllt */
+      '.gs-sw{display:grid;grid-template-columns:1fr 1fr;width:112px;height:38px;padding:3px;border:0;border-radius:12px;background:color-mix(in srgb,var(--ink) 9%,transparent);flex-shrink:0;font:inherit;font-size:15px;font-weight:650;line-height:32px;text-align:center}.gs-sw::before,.gs-sw::after{border-radius:9px;color:var(--muted);transition:background .18s,color .18s}.gs-sw::before{content:"Aus"}.gs-sw::after{content:"An"}.gs-sw:not(.on)::before{background:color-mix(in srgb,var(--ink) 24%,transparent);color:var(--ink)}.gs-sw.on::after{background:var(--ink);color:var(--bg)}.gs-sw:disabled{opacity:.45}.gs-test[hidden]{display:none}' +
       '.ga-acc{background:var(--tile);border-radius:16px;padding:14px;margin-bottom:10px}.ga-acc-h b{display:block;font-size:16px;word-break:break-all}.ga-acc-h span{font-size:13px;color:var(--muted)}' +
       '.ga-acc-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.ga-acc-n div{background:var(--surface);border-radius:12px;padding:8px 10px}.ga-acc-n span,.ga-acc-n em{display:block;font-size:12px;color:var(--muted);font-style:normal}.ga-acc-n b{display:block;font-size:16px}' +
       '.ga-acc .gs-row{min-height:46px}.ga-lim{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}.ga-lim span{flex:1}.ga-lim button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;background:var(--surface);color:var(--muted)}.ga-lim button.on{background:var(--accent);color:#fff}' +
       '.ga-blk{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:700;background:var(--surface);color:#e5484d}.ga-blk.go{background:#e5484d;color:#fff}.ga-acc-off .ga-blk{color:var(--text,inherit)}' +
       '.ga-blkt{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 2px;font:inherit;font-weight:700;color:var(--muted)}' +
-      '.gs-test{background:none;padding:0 0 0 6px;color:var(--accent);font-weight:600;font-size:14px}' +
+      '#gsPush .gs-row{min-height:84px;padding:10px 0;box-sizing:border-box}.gs-tl{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}.gs-test,.gs-time{box-sizing:border-box;height:32px;border:0;border-radius:10px;padding:0 12px;margin:0;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background-color:color-mix(in srgb,var(--ink) 9%,transparent)}' +
       '.ga-use{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;color:var(--muted);font-size:14px;line-height:1.4}.ga-use i{font-style:normal;color:var(--accent);font-size:18px;flex-shrink:0}' +
       '.ga-ul{background:var(--tile);border-radius:14px;padding:0 14px}.ga-ur{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}.ga-ur+.ga-ur{border-top:1px solid var(--line)}.ga-ur b{display:block;font-size:15px;font-weight:650;color:var(--ink)}.ga-ur span{font-size:12px;color:var(--muted)}.ga-ur em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}' +
-      '.gs-tl{display:flex;align-items:center;gap:10px}.gs-time{font:inherit;font-size:16px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:0;border-radius:8px;padding:4px 8px;min-width:0;width:auto;-webkit-appearance:none;appearance:none}.gs-time:disabled{color:var(--muted);background:transparent}</style>');
+      '.gs-time{width:auto;min-width:92px;padding:0 10px 0 33px;-webkit-appearance:none;appearance:none;text-align:left;line-height:32px;font-variant-numeric:tabular-nums;background-repeat:no-repeat;background-position:10px 50%;background-size:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%238E95A3\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'12\' cy=\'12\' r=\'9\'/%3E%3Cpath d=\'M12 7v5l3.2 2\'/%3E%3C/svg%3E")}.gs-time::-webkit-date-and-time-value{text-align:left;margin:0}.gs-time::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;margin:0}.gs-time{position:relative}.gs-time:disabled{color:var(--muted);opacity:.55}</style>');
     document.write('<link rel="manifest" href="manifest.webmanifest">' +
       '<meta name="apple-mobile-web-app-capable" content="yes">' +
       '<meta name="mobile-web-app-capable" content="yes">' +
@@ -458,6 +459,12 @@
     // App ist offen, wenn die Pause endet → die App zeigt selbst den Hinweis, keine doppelte Mitteilung
     if(end && !document.hidden && end - Date.now() < 2500 && cancelledFor !== end){ cancelledFor = end; callFn("push", { action: "cancel" }, true).catch(function(){}); }
   }, 1000);
+  // Aus/An-Umschalter: Tipp auf die schon gewählte Hälfte ändert nichts
+  window.addEventListener("click", function(ev){
+    var b = ev.target.closest && ev.target.closest(".gs-sw"); if(!b || !ev.clientX) return;
+    var q = b.getBoundingClientRect(), right = ev.clientX > q.left + q.width / 2;
+    if(right === b.classList.contains("on")){ ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
   document.addEventListener("click", function(ev){
     var b = ev.target.closest && ev.target.closest("[data-gpush]"); if(!b) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -657,7 +664,7 @@
     if(!pushSupported() || !installed()) return h + '<div class="gs-row dis"><span>Nur in der App vom Home-Bildschirm</span></div></div>';
     if(Notification.permission === "denied") return h + '<div class="gs-row dis"><span>In den iPhone-Einstellungen blockiert</span></div></div>';
     var on = pushShown(), w = on && weighOn(), e = on && protOn();
-    return h + '<div class="gs-row"><span>Satzpause vorbei' + ' <button class="gs-test" data-gpush="test"' + (on ? '' : ' hidden') + '>Testen</button>' + '</span><button class="gs-sw' + (on ? " on" : "") + '" data-gpush="pToggle" role="switch" aria-checked="' + on + '" aria-label="Satzpause vorbei"></button></div>' +
+    return h + '<div class="gs-row"><span class="gs-tl">Satzpause vorbei' + ' <button class="gs-test" data-gpush="test"' + (on ? '' : ' hidden') + '>Testen</button>' + '</span><button class="gs-sw' + (on ? " on" : "") + '" data-gpush="pToggle" role="switch" aria-checked="' + on + '" aria-label="Satzpause vorbei"></button></div>' +
       '<div class="gs-row' + (on ? "" : " dis") + '"><span class="gs-tl">Wiegen<input type="time" class="gs-time" data-gtime="w" value="' + wTime() + '"' + (on ? "" : " disabled") + ' aria-label="Uhrzeit Wiege-Erinnerung"></span><button class="gs-sw' + (w ? " on" : "") + '" data-gpush="wToggle" role="switch" aria-checked="' + w + '" aria-label="Wiege-Erinnerung"' + (on ? "" : " disabled") + '></button></div>' +
       '<div class="gs-row' + (on ? "" : " dis") + '"><span class="gs-tl">Eiweiß<input type="time" class="gs-time" data-gtime="e" value="' + eTime() + '"' + (on ? "" : " disabled") + ' aria-label="Uhrzeit Eiweiß-Erinnerung"></span><button class="gs-sw' + (e ? " on" : "") + '" data-gpush="eToggle" role="switch" aria-checked="' + e + '" aria-label="Eiweiß-Erinnerung"' + (on ? "" : " disabled") + '></button></div></div>';
   }

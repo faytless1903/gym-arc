@@ -20,7 +20,7 @@
       ':root{--m-pb:0px}body .modal,body #bcScan{padding-left:0;padding-right:0;padding-top:8px}' +
       'body .modal-box,body #bcScan .bc-box{border-radius:26px 26px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}body .modal-box{max-height:calc(100dvh - var(--safe-t) - 8px)}' +
       '.gs-card{background:var(--tile);border-radius:14px;padding:0 14px}.gs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;font-size:16px}.gs-row+.gs-row{border-top:1px solid var(--line)}.gs-row.dis{color:var(--muted)}' +
-      '.gs-sw{position:relative;width:51px;height:31px;border-radius:16px;background:color-mix(in srgb,var(--muted) 45%,transparent);flex-shrink:0;transition:background .2s}.gs-sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}.gs-sw.on{background:var(--accent)}.gs-sw.on::after{transform:translateX(20px)}.gs-sw:disabled{opacity:.45}' +
+      '.gs-sw{position:relative;width:51px;height:31px;border-radius:16px;background:color-mix(in srgb,var(--muted) 45%,transparent);flex-shrink:0;transition:background .2s}.gs-sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}.gs-sw.on{background:var(--accent)}.gs-sw.on::after{transform:translateX(20px)}.gs-sw:disabled{opacity:.45}.gs-test[hidden]{display:none}' +
       '.ga-acc{background:var(--tile);border-radius:16px;padding:14px;margin-bottom:10px}.ga-acc-h b{display:block;font-size:16px;word-break:break-all}.ga-acc-h span{font-size:13px;color:var(--muted)}' +
       '.ga-acc-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.ga-acc-n div{background:var(--surface);border-radius:12px;padding:8px 10px}.ga-acc-n span,.ga-acc-n em{display:block;font-size:12px;color:var(--muted);font-style:normal}.ga-acc-n b{display:block;font-size:16px}' +
       '.ga-acc .gs-row{min-height:46px}.ga-lim{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}.ga-lim span{flex:1}.ga-lim button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;background:var(--surface);color:var(--muted)}.ga-lim button.on{background:var(--accent);color:#fff}' +
@@ -377,11 +377,28 @@
   function installed(){ return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
   function u8(b){ b = String(b).replace(/-/g, "+").replace(/_/g, "/"); while(b.length % 4) b += "="; var s = atob(b), o = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
   function toast2(t){ try{ if(typeof toast === "function") toast(t); }catch(_){} }
-  function rerender(){ try{ if(document.querySelector("[data-gpush]") && typeof settingsModal === "function") settingsModal(); }catch(_){} }
+  /* Nur die Schalter umstellen, statt das ganze Einstellungsfenster neu aufzubauen (sprang nach oben und ruckelte) */
+  function rerender(){ try{
+    var c = document.getElementById("gsPush"); if(!c) return;
+    var t = document.createElement("div"); t.innerHTML = pushHTML(); var n = t.querySelector("#gsPush");
+    var A = c.querySelectorAll(".gs-sw"), B = n.querySelectorAll(".gs-sw"); if(!A.length || A.length !== B.length){ c.replaceWith(n); return; }
+    A.forEach(function(a, i){ var b = B[i]; a.className = b.className; a.disabled = b.disabled; a.setAttribute("aria-checked", b.getAttribute("aria-checked")); a.closest(".gs-row").className = b.closest(".gs-row").className; });
+    var I = n.querySelectorAll(".gs-time"); c.querySelectorAll(".gs-time").forEach(function(a, i){ a.disabled = I[i].disabled; });
+    c.querySelector(".gs-test").hidden = n.querySelector(".gs-test").hidden;
+  }catch(_){} }
+  /* Schalter reagiert sofort, Anmeldung beim Server läuft im Hintergrund. Klappt sie nicht, springt er zurück. */
+  var pWant = null;                                        // gewünschter Zustand, solange noch gearbeitet wird
+  function pushShown(){ return pWant === null ? pushOn() : pWant; }
+  async function pushToggle(){
+    var run = pWant === null; pWant = !pushShown(); if(!run){ rerender(); return; }
+    var p = pWant ? pushEnable() : pushDisable(); rerender();   // Erlaubnis-Abfrage muss direkt beim Tippen starten
+    for(;;){ var goal = pWant; try{ await p; }catch(_){} if(pWant === goal) break; p = pWant ? pushEnable() : pushDisable(); }
+    pWant = null; rerender();
+  }
   async function pushEnable(){
     if(!pushSupported() || !installed()){ toast2("Nur in der App vom Home-Bildschirm möglich"); return; }
     var perm = await Notification.requestPermission();      // muss direkt beim Tippen passieren
-    if(perm !== "granted"){ toast2("Mitteilungen wurden nicht erlaubt"); rerender(); return; }
+    if(perm !== "granted"){ toast2("Mitteilungen wurden nicht erlaubt"); return; }
     try{
       var reg = await navigator.serviceWorker.ready;
       var k = await callFn("push", { action: "key" });
@@ -395,7 +412,6 @@
       try{ localStorage.setItem(EPK, sub.endpoint); }catch(_){}
       localStorage.setItem(PK, "1"); toast2("Mitteilungen an"); lastEnd = undefined; weighSync();
     }catch(e){ toast2("Einschalten fehlgeschlagen: " + (e.message || e.code)); }
-    rerender();
   }
   /* Pro Gerät nur eine Anmeldung: die vorherige Adresse dieses Geräts wird beim Server ersetzt */
   var EPK = "ga-push-ep";
@@ -419,7 +435,7 @@
       if(sub){ await callFn("push", { action: "unsubscribe", endpoint: sub.endpoint }).catch(function(){}); await sub.unsubscribe(); } }catch(_){}
     try{ localStorage.removeItem(EPK); }catch(_){}
     callFn("push", { action: "cancel" }).catch(function(){});
-    toast2("Mitteilungen aus"); rerender();
+    toast2("Mitteilungen aus");
   }
   async function pushTest(){
     try{ await callFn("push", { action: "schedule", at: Date.now() + 10000, title: "Satzpause vorbei", body: "" });
@@ -446,10 +462,10 @@
     var b = ev.target.closest && ev.target.closest("[data-gpush]"); if(!b) return;
     ev.preventDefault(); ev.stopPropagation();
     var k = b.getAttribute("data-gpush");
-    if(k === "pToggle"){ if(pushOn()) pushDisable(); else pushEnable(); }
-    else if(k === "wToggle"){ if(!pushOn()) return; try{ localStorage.setItem(WK, weighOn() ? "0" : "1"); }catch(_){} weighSync(weighOn() ? "Erinnerung um " + tLabel(wTime()) + " an" : "Wiege-Erinnerung aus"); rerender(); }
-    else if(k === "eToggle"){ if(!pushOn()) return; try{ localStorage.setItem(EK, protOn() ? "0" : "1"); }catch(_){} weighSync(protOn() ? "Eiweiß-Erinnerung um " + tLabel(eTime()) + " an" : "Eiweiß-Erinnerung aus"); rerender(); }
-    else if(k === "on" && !pushOn()) pushEnable(); else if(k === "off" && pushOn()) pushDisable(); else if(k === "test") pushTest();
+    if(k === "pToggle") pushToggle();
+    else if(k === "wToggle"){ if(!pushShown()) return; try{ localStorage.setItem(WK, weighOn() ? "0" : "1"); }catch(_){} weighSync(weighOn() ? "Erinnerung um " + tLabel(wTime()) + " an" : "Wiege-Erinnerung aus"); rerender(); }
+    else if(k === "eToggle"){ if(!pushShown()) return; try{ localStorage.setItem(EK, protOn() ? "0" : "1"); }catch(_){} weighSync(protOn() ? "Eiweiß-Erinnerung um " + tLabel(eTime()) + " an" : "Eiweiß-Erinnerung aus"); rerender(); }
+    else if(k === "test") pushTest();
     else if(k === "wOn" || k === "wOff"){ try{ localStorage.setItem(WK, k === "wOn" ? "1" : "0"); }catch(_){} weighSync(false); rerender(); }
   }, true);
   /* Claude-Verbrauch im laufenden Monat (geschätzt aus den Tokens, die Anthropic bei jeder Antwort meldet) */
@@ -623,6 +639,7 @@
   function eTime(){ return tGet(EK + "-time", "20:00"); }
   function tLabel(t){ return t.replace(/^0/, ""); }
   function weighSync(show){
+    if(!pushOn()) return;                                  // wird beim Einschalten mitgeschickt
     var g = pGoal();
     callFn("push", { action: "daily", weigh: weighOn(), protein: protOn(), pGoal: g, weighAt: wTime(), proteinAt: eTime() })
       .then(function(){ try{ localStorage.setItem(WK + "-sync", "3"); localStorage.setItem(EK + "-goal", String(g)); }catch(_){} if(show) toast2(show); })
@@ -636,11 +653,11 @@
   // Eiweißziel geändert (Gewicht, Cut, Angaben) → Server kennt das neue Ziel für die Erinnerung um 20:00
   setInterval(function(){ try{ if(sess && pushOn() && protOn() && String(pGoal()) !== (localStorage.getItem(EK + "-goal") || "")) weighSync(false); }catch(_){} }, 60000);
   function pushHTML(){
-    var h = '<div class="fv-l" style="margin-top:18px">Mitteilungen</div><div class="gs-card">';
+    var h = '<div class="fv-l" style="margin-top:18px">Mitteilungen</div><div class="gs-card" id="gsPush">';
     if(!pushSupported() || !installed()) return h + '<div class="gs-row dis"><span>Nur in der App vom Home-Bildschirm</span></div></div>';
     if(Notification.permission === "denied") return h + '<div class="gs-row dis"><span>In den iPhone-Einstellungen blockiert</span></div></div>';
-    var on = pushOn(), w = on && weighOn(), e = on && protOn();
-    return h + '<div class="gs-row"><span>Satzpause vorbei' + (on ? ' <button class="gs-test" data-gpush="test">Testen</button>' : '') + '</span><button class="gs-sw' + (on ? " on" : "") + '" data-gpush="pToggle" role="switch" aria-checked="' + on + '" aria-label="Satzpause vorbei"></button></div>' +
+    var on = pushShown(), w = on && weighOn(), e = on && protOn();
+    return h + '<div class="gs-row"><span>Satzpause vorbei' + ' <button class="gs-test" data-gpush="test"' + (on ? '' : ' hidden') + '>Testen</button>' + '</span><button class="gs-sw' + (on ? " on" : "") + '" data-gpush="pToggle" role="switch" aria-checked="' + on + '" aria-label="Satzpause vorbei"></button></div>' +
       '<div class="gs-row' + (on ? "" : " dis") + '"><span class="gs-tl">Wiegen<input type="time" class="gs-time" data-gtime="w" value="' + wTime() + '"' + (on ? "" : " disabled") + ' aria-label="Uhrzeit Wiege-Erinnerung"></span><button class="gs-sw' + (w ? " on" : "") + '" data-gpush="wToggle" role="switch" aria-checked="' + w + '" aria-label="Wiege-Erinnerung"' + (on ? "" : " disabled") + '></button></div>' +
       '<div class="gs-row' + (on ? "" : " dis") + '"><span class="gs-tl">Eiweiß<input type="time" class="gs-time" data-gtime="e" value="' + eTime() + '"' + (on ? "" : " disabled") + ' aria-label="Uhrzeit Eiweiß-Erinnerung"></span><button class="gs-sw' + (e ? " on" : "") + '" data-gpush="eToggle" role="switch" aria-checked="' + e + '" aria-label="Eiweiß-Erinnerung"' + (on ? "" : " disabled") + '></button></div></div>';
   }

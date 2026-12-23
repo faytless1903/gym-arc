@@ -1,0 +1,41 @@
+name: Test vor Veröffentlichung
+on:
+  push:
+    branches: [pruefung]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Syntax, Version, Schlüssel
+        run: python3 tests/check_static.py
+      - name: Browser einrichten
+        run: pip install -q playwright==1.63.0 && playwright install --with-deps ${{ matrix.browser }}
+      - name: App bedienen
+        run: python3 tests/test_app.py
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - name: Bilder der Fehler
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilder-${{ matrix.browser }}
+          path: test-ergebnis
+          retention-days: 7

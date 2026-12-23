@@ -4909,7 +4909,7 @@ function renderTracking(){
 
     <input type="file" id="foodPhoto" accept="image/*" style="display:none">
     <div class="pcard fd-list">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
-      return `<div class="fd-row" data-act="mealOpen" data-m="${m}"><span class="fr-ic">${svgIc(MEAL_ICON[m])}</span><div class="fr-t"><b>${l}</b><span>${items.length?items.map(i=>esc(i.name)).join(", "):"Noch nichts eingetragen"}</span></div>${mk?`<span class="fr-k">${Math.round(mk).toLocaleString("de-DE")} kcal</span>`:""}<span class="fr-add" data-act="foodAdd" data-m="${m}" role="button" aria-label="${l}: hinzufügen">+</span></div>`; }).join("")}</div>
+      return `<div class="fd-row" data-act="mealOpen" data-m="${m}"><span class="fr-ic">${svgIc(MEAL_ICON[m])}</span><div class="fr-t"><b>${l}</b><span>${items.length?items.map(i=>esc(i.name)).join(", "):"Noch nichts eingetragen"}</span></div>${mk?`<span class="fr-k">${Math.round(mk).toLocaleString("de-DE")} kcal</span>`:""}<button type="button" class="fr-add" data-act="foodAdd" data-m="${m}" aria-label="${l}: hinzufügen">+</button></div>`; }).join("")}</div>
     ${T ? `<div style="margin-top:12px">${kcalWeek(k, T)}</div>` : ""}`;
 }
 

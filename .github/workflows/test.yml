@@ -17,11 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Syntax, Version, Schlüssel
@@ -34,7 +34,7 @@ jobs:
           BROWSER: ${{ matrix.browser }}
       - name: Bilder der Fehler
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: bilder-${{ matrix.browser }}
           path: test-ergebnis

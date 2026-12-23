@@ -413,10 +413,21 @@ details.nu-det>summary::-webkit-details-marker{display:none}
 .fa-c{display:flex;gap:8px;align-items:stretch}.fa-c .fq{flex:1;min-width:0;margin:0}
 .fa-cam{display:flex;width:48px;height:48px;flex-shrink:0;border-radius:14px;background:var(--accent-fill);color:#fff;align-items:center;justify-content:center;cursor:pointer}
 .fa-cam svg{width:22px;height:22px;margin:0!important;vertical-align:0!important}
-.fa-c + #fqRes:not(:empty){margin:8px 0 14px}#fqRes:not(:empty) + .fa-tip{display:none}
+.fa-c + #fqRes:not(:empty){margin:8px 0 14px}#fqRes:not(:empty) + .fa-fv{display:none}
 .fq-cl b{color:var(--ink)}.fq-cl em{color:var(--ink);font-size:20px}
-.fa-tip{font-size:12.5px;color:var(--muted);margin:8px 2px 14px}
-.fa-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fa-row.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fa-fv{margin:14px 0}.fa-fh{display:flex;align-items:center;justify-content:space-between;margin:0 2px 2px}.fa-fh span{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}.fa-fh button{font-size:15px;font-weight:600;color:var(--ink);min-height:36px;padding:0 0 0 16px}
+.fa-fv .fa-it{min-height:48px;padding:8px 14px;justify-content:flex-start}.fa-fv .fa-it b{flex:1;min-width:0;font-weight:550;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fa-fv .fa-it span{flex:none;font-size:14px}.fa-fv .fa-it i{flex:none;font-style:normal;font-size:22px;font-weight:500;line-height:1;color:var(--ink)}
+.fa-c + #fqRes:empty + .fa-row{margin-top:14px}
+.fa-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fa-row.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lm-g{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:20px 4px 8px}#libList>.lm-g:first-child{margin-top:4px}
+.lm-t{flex:1;min-width:0}.lm-n{flex:none;text-align:right}.lm-n b{display:block;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.lm-n span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap}.lm-n .w{color:#F5A524}
+.kp-grid .kp-done.chk-set{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.kp-done.chk-set svg{width:28px;height:28px}
+#undo{position:fixed;left:16px;right:16px;bottom:calc(var(--safe-b) + 86px);max-width:488px;margin:0 auto;height:52px;display:flex;align-items:center;gap:8px;padding:0 0 0 18px;border-radius:16px;background:#26282E;border:1px solid #3A3C43;color:#fff;font-size:15.5px;z-index:89;opacity:0;visibility:hidden;transform:translateY(20px);transition:transform .25s,opacity .2s,visibility 0s .25s}
+#undo.show{opacity:1;visibility:visible;transform:none;transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .2s}
+#undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#undo button{height:100%;padding:0 18px;color:#fff;font-weight:700;font-size:15.5px}
+.se-g{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:14px}.se-g label span{display:block;font-size:13px;color:var(--muted);margin:0 2px 6px}.se-g input{width:100%;min-width:0;height:48px;border:0;border-radius:14px;background:var(--tile);color:var(--ink);font:inherit;font-size:17px;font-weight:500;padding:0 14px;outline:none}.se-g input:focus{box-shadow:inset 0 0 0 2px var(--ink)}
+.se-h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:20px 2px 10px}.se-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}.se-c button{background:var(--tile);color:var(--muted);border-radius:999px;padding:10px 14px;font-size:14.5px;font-weight:600}.se-c button.on{background:var(--ink);color:var(--bg)}
+.se-del{display:block;width:100%;padding:16px 0 6px;color:var(--bad);font-weight:600;font-size:16px;text-align:center}
 .fa-row button{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--tile);border-radius:14px;padding:12px 4px;min-width:0;color:var(--accent)}
 .fa-row svg{width:17px;height:17px;flex-shrink:0;margin:0!important;vertical-align:0!important}
 .fa-row b{font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1268,7 +1279,7 @@ html,body{overflow-x:clip}
 .rt-box{background:var(--tile);border-radius:14px;padding:12px 14px;margin:10px 0 4px;text-align:left}.rt-h{font-size:13px;font-weight:700;color:var(--muted)}.rt-val{display:flex;align-items:baseline;gap:8px;margin-top:4px}.rt-val b{font-size:24px;font-weight:850;font-stretch:var(--cond)}.rt-val span{font-size:13px;color:var(--muted);font-weight:600}.rt-sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
 .ck-shop{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.ck-shop div{flex:1}.ck-shop b{display:block;font-size:17px}.ck-shop span{font-size:13px;color:var(--muted)}.ck-shop i{font-style:normal;font-size:24px;color:var(--faint)}
 .ck-h{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px}
-.ck-list{display:grid;gap:12px}.ck-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border-radius:var(--r-lg);padding:14px}
+.ck-list{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.ck-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border-radius:var(--r-lg);padding:14px}
 .ck-card .fd-ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.ck-t{flex:1;min-width:0}.ck-t b{display:block;font-size:16px;line-height:1.25}.ck-t span{font-size:12px;color:var(--muted)}
 .ck-card em{font-style:normal;text-align:right;font-weight:850;font-stretch:var(--cond);font-size:22px;line-height:1}.ck-card em small{display:block;font-size:11px;font-weight:600;color:var(--muted);font-stretch:100%}
 .ck-how{margin:6px 0 14px;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:1.45;color:var(--ink)}
@@ -2464,6 +2475,7 @@ function renderHomeInner(){ try{ nameSync(); }catch(_){} try{ activeOrphanFix();
   const view = UI.tab+"|"+(UI.tab==="nutrition"?UI.nuTab:"");
   if(view!==renderHome.last){ renderHome.last=view; renderHome._anim=true; }
   document.body.classList.toggle("noscroll", UI.tab==="train");
+  if(UI.tab!=="shop") undoHide();
   { const g=document.querySelector(".gear"); if(g) g.style.display = ""; document.body.classList.add("gear-on"); }
   document.body.classList.toggle("has-resume", !!(S.active && AW(S.active)));
   const needSetup = S.mode==="pending" || (S.mode==="user" && !S.setupDone && !S.history.length);
@@ -2921,13 +2933,18 @@ function openPreview(wid){ UI.preview=wid; renderPreview(); $("preview").classLi
 function closePreview(){ if(UI.edit){ UI.edit=null; } $("preview").classList.remove("open"); $("scrim1").classList.remove("open"); }
 
 /* ================= Session ================= */
+function repsPre(e, L, i, kg){ const ok=s=>s && !s.skip && num(s.reps)>0 && num(s.kg)===num(kg);
+  const p = ok(L[i]) ? L[i] : L.filter(ok).pop(); return p ? num(p.reps) : e.reps; }
+// Ändert sich das vorgeschlagene Gewicht nachträglich (z. B. durch Claude), die noch unberührten Wdh nachziehen
+function repsSync(e, x){ let ch=false; if(!e || !x || !x.sets.some(s=>s.repsAuto && !s.done)) return ch; const l=lastFor(e.id), L=l?l.e.sets.filter(s=>!s.warm):[];
+  x.sets.forEach((s,i)=>{ if(!s.repsAuto || s.done || s.edited || s.kg==null) return; const v=repsPre(e, L, i, s.kg); if(s.reps!==v){ s.reps=v; ch=true; } }); return ch; }
 function exInit(e, r){
   const last = lastFor(e.id);
   const lastSets = last ? last.e.sets.filter(s=>!s.warm) : [];
   return { warm:null, sets: Array.from({length:e.sets},(_,i)=>{
     const p = lastSets[i] || lastSets[lastSets.length-1];
-    // empfohlenes Gewicht immer vorausfüllen, Wdh = Ziel – nur noch Wdh anpassen
-    if(r && r.kg!=null) return { kg:r.kg, reps:e.reps, done:false, kgAuto:true };
+    // empfohlenes Gewicht immer vorausfüllen; Wdh = letztes Mal bei gleichem Gewicht, sonst das Ziel
+    if(r && r.kg!=null) return { kg:r.kg, reps:repsPre(e, lastSets, i, r.kg), done:false, kgAuto:true, repsAuto:true };
     return { kg: p? p.kg : null, reps: p? p.reps : null, done:false };
   })};
 }
@@ -3352,6 +3369,7 @@ function lockSync(){ const a=S.active; if(!a) return; const w=AW(a); if(!w) retu
     if(!x) return;
     [...(x.wu||[]), ...(x.sets||[])].forEach(s=>{ if(s.done || s.edited || s.kgAuto===false || s.kg==null || s.kg==="") return;
       const v=num(s.kg); if(!(v>0)) return; const n=snapW(e, v); if(n>0 && Math.abs(n-v)>0.01){ s.kg=n; ch=true; } }); });
+  w.exercises.forEach(e=>{ if(repsSync(e, a.ex[e.id])) ch=true; });
   if(ch) persist(); }
 function recFor(exId){
   const a=S.active; if(!a) return null;
@@ -3430,7 +3448,7 @@ Antworte NUR mit JSON in diesem Format:
     // Claude-Empfehlung in offene, nicht selbst geänderte Sätze übernehmen
     Object.entries(items).forEach(([id,it])=>{ const x=S.active.ex[id]; if(!x || !it || it.kg==null) return;
       x.sets.forEach(s=>{ if(!s.done && s.kgAuto!==false) { s.kg=it.kg; s.kgAuto=true; } });
-      const e=w.exercises.find(o=>o.id===id); (x.wu||[]).forEach(s=>{ if(!s.done && s.pct && !s.edited && e) s.kg=stackOf(e)? snapStack(e,it.kg*s.pct) : Math.max(STEP(e), roundTo(it.kg*s.pct, STEP(e))); }); });
+      const e=w.exercises.find(o=>o.id===id); repsSync(e, x); (x.wu||[]).forEach(s=>{ if(!s.done && s.pct && !s.edited && e) s.kg=stackOf(e)? snapStack(e,it.kg*s.pct) : Math.max(STEP(e), roundTo(it.kg*s.pct, STEP(e))); }); });
     bgRender();
   }catch(err){
     if(!S.active || S.active.start!==a.start) return;
@@ -3944,9 +3962,11 @@ function cleanSessions(ses, bw){
 function rangeToggle(exId, range, ctx){
   return `<div class="rng">${[["4w","4 Wochen"],["all","Gesamt"]].map(([k,l])=>`<button class="${range===k?"on":""}" data-act="chartRange" data-r="${k}" data-ctx="${ctx}" data-ex="${exId}">${l}</button>`).join("")}</div>`;
 }
+// Übung aus dem Plan – oder, wenn sie dort nicht (mehr) steht, aus der Bibliothek
+const exAny = id => PLAN.workouts.flatMap(w=>w.exercises).find(e=>e.id===id) || {reps:10, ...(exDef(id)||{}), id, name:exNameOf(id)};
 function exChartBlock(exId, compact, range){
   range = range || (compact?"4w":"all");
-  const ex = PLAN.workouts.flatMap(w=>w.exercises).find(e=>e.id===exId);
+  const ex = exAny(exId);
   let ses = exSessions(exId);
   const bw = ex && ex.equip==="Körpergewicht" && ses.every(s=>!s.top);
   let note="";
@@ -3992,7 +4012,7 @@ function exMenu(id){
     <div class="presets" style="justify-content:flex-start;margin-top:6px">${[60,90,120,150,180].map(s=>`<button class="${r===s?"on":""}" data-act="xmRest" data-ex="${id}" data-s="${s}">${fmtTime(s)}</button>`).join("")}</div>`);
 }
 function openExChart(exId){
-  const ex = PLAN.workouts.flatMap(w=>w.exercises).find(e=>e.id===exId);
+  const ex = exAny(exId);
   const ses = exSessions(exId).slice().reverse();
   const rg=UI.rangeModal||"all";
   modal(`<div class="m-stick"><h3>${esc(ex.name)}</h3>${rangeToggle(exId, rg, "modal")}${exChartBlock(exId,false,rg)}</div>
@@ -4889,7 +4909,7 @@ function renderTracking(){
 
     <input type="file" id="foodPhoto" accept="image/*" style="display:none">
     <div class="pcard fd-list">${MEALS.map(([m,l])=>{ const items=d[m]||[]; const mk=items.reduce((a,i)=>a+(+i.kcal||0),0);
-      return `<div class="fd-row" data-act="mealOpen" data-m="${m}"><span class="fr-ic">${svgIc(MEAL_ICON[m])}</span><div class="fr-t"><b>${l}</b><span>${items.length?items.map(i=>esc(i.name)).join(", "):"Noch nichts eingetragen"}</span></div>${mk?`<span class="fr-k">${Math.round(mk).toLocaleString("de-DE")} kcal</span>`:""}<span class="fr-add" data-act="mealOpen" data-m="${m}">+</span></div>`; }).join("")}</div>
+      return `<div class="fd-row" data-act="mealOpen" data-m="${m}"><span class="fr-ic">${svgIc(MEAL_ICON[m])}</span><div class="fr-t"><b>${l}</b><span>${items.length?items.map(i=>esc(i.name)).join(", "):"Noch nichts eingetragen"}</span></div>${mk?`<span class="fr-k">${Math.round(mk).toLocaleString("de-DE")} kcal</span>`:""}<span class="fr-add" data-act="foodAdd" data-m="${m}" role="button" aria-label="${l}: hinzufügen">+</span></div>`; }).join("")}</div>
     ${T ? `<div style="margin-top:12px">${kcalWeek(k, T)}</div>` : ""}`;
 }
 
@@ -4927,14 +4947,16 @@ function foodAddMenu(view, keep){
       <label class="nu-f fd-q"><span>Beschreibung</span><div><textarea id="fdQ" rows="3" placeholder="z. B. Currywurst mit Pommes, große Portion"></textarea></div></label>
       <p class="nu-hint">Deine Angaben haben Vorrang vor dem Foto.</p>
       <button class="m-btn pri" data-act="foodText">Nährwerte ermitteln</button>`); return; }
+  const FQ=favList().filter(f=>!f.daily).slice(0,4).map(f=>({...f, ...favLive(f)}));
   modal(`<h3>${ml}</h3>
     <div class="fa-c"><div class="fq"><input id="fqIn" type="search" placeholder="Was hast du gegessen?" autocomplete="off" enterkeyhint="enter"></div>
       <label class="fa-cam" aria-label="Foto"><input type="file" id="faCamIn" accept="image/*" style="display:none">${svgIc("camera")}</label></div>
     <div id="fqRes"></div>
-    <p class="fa-tip">Frühere Einträge suchen oder neu beschreiben</p>
-    <div class="fa-row ${kanList().length?"four":""}">
+    ${FQ.length?`<div class="fa-fv"><div class="fa-fh"><span>Favoriten</span><button data-act="faView" data-v="fav">Alle ›</button></div>
+      <div class="fa-list">${FQ.map(f=>`<button class="fa-it" data-act="favAdd" data-id="${f.id}"><b>${esc(f.name.replace(/^REWE (Beste Wahl )?/i,"").replace(/\s*\(?REWE( Beste Wahl)?\)?$/i,"")||f.name)}</b><span>${f.kcal} kcal</span><i aria-hidden="true">+</i></button>`).join("")}</div></div>`:""}
+    <div class="fa-row${FQ.length&&!kanList().length?" two":""}">
       <button data-act="bcScan" data-to="food">${BC_IC}<b>Barcode</b></button>
-      <button data-act="faView" data-v="fav">${svgIc("star")}<b>Favoriten</b></button>
+      ${FQ.length?"":`<button data-act="faView" data-v="fav">${svgIc("star")}<b>Favoriten</b></button>`}
       <button data-act="faView" data-v="rec">${svgIc("pot")}<b>Rezepte</b></button>
       ${kanList().length?`<button data-act="faView" data-v="kan">${svgIc("plate")}<b>Kantine</b></button>`:""}
     </div>
@@ -5034,6 +5056,14 @@ function kanFromFood(){ const e=UI.foodEdit; if(!e) return; const g=id=>{ const 
   if(ex){ if(!val.lab) delete ex.lab; Object.assign(ex, val); } else L.unshift({id:"kn"+Date.now().toString(36), ...val});
   saveNutri(); e.it={...e.it, ...it}; foodEditor(e.it, e.meal, e.idx); toast(it.name+" unter Kantine gespeichert"); }
 const pickVals = it => ({name:it.name, kcal:Math.round(+it.kcal||0), p:Math.round(+it.p||0), c:Math.round(+it.c||0), f:Math.round(+it.f||0), parts:it.parts||""});
+// vollständige Kopie eines Eintrags (Bestandteile, Beilagen, Gramm, Foto) zum erneuten Eintragen
+function foodCopy(s){ const c=JSON.parse(JSON.stringify(s)); ["t","sid","std","fav","id","daily","own"].forEach(k=>delete c[k]); return c; }
+// Bestandteile eines Favoriten – nur, wenn sie noch zu seinen Werten passen; sonst aus dem letzten gleichen Eintrag
+function favExtra(f){ if(!f || f.recipe) return {};
+  if(f.comp && f.comp.length && Math.abs(compSum(f.comp).kcal+sumSides(f.sides).kcal-(+f.kcal||0))<=2){ const o={}; ["comp","sides","main","ph"].forEach(k=>{ if(f[k]) o[k]=JSON.parse(JSON.stringify(f[k])); }); return o; }
+  const s=foodSrc(f); if(!s) return {}; const c=foodCopy(s); ["name","kcal","p","c","f"].forEach(k=>delete c[k]); return c; }
+function foodSrc(f){ const n=String(f.name||"").toLowerCase().trim(); let best=null; Object.keys(S.food||{}).sort().forEach(k=>MEALS.forEach(([m])=>((S.food[k]||{})[m]||[]).forEach(it=>{
+  if(it && it.comp && it.comp.length && String(it.name||"").toLowerCase().trim()===n && !(+it.amt>1) && ["kcal","p","c","f"].every(q=>Math.round(+it[q]||0)===Math.round(+f[q]||0))) best=it; }))); return best; }
 function isFav(it){ return favList().some(f=>f.name===it.name); }
 function favToggle(){
   const e=UI.foodEdit; if(!e) return;
@@ -5041,12 +5071,12 @@ function favToggle(){
   const cur={...e.it, name:g("name").trim()||e.it.name||"Mahlzeit", kcal:num(g("kcal"))||0, p:num(g("p"))||0, c:num(g("c"))||0, f:num(g("f"))||0};
   const ss=sumSides(e.it.sides), favV={...cur}; ["kcal","p","c","f"].forEach(k=>favV[k]=cur[k]+ss[k]); if((e.it.sides||[]).length) favV.parts=[cur.parts, "mit "+e.it.sides.map(s=>s.name).join(", ")].filter(Boolean).join(" · ");
   const L=favList(); const i=L.findIndex(f=>f.name===cur.name);
-  if(i>=0){ L.splice(i,1); toast("Aus Favoriten entfernt"); } else { L.unshift({id:"fv"+Date.now().toString(36), ...pickVals(favV)}); toast("Als Favorit gespeichert"); }
+  if(i>=0){ L.splice(i,1); toast("Aus Favoriten entfernt"); } else { L.unshift({id:"fv"+Date.now().toString(36), ...pickVals(favV), ...(e.it.comp&&e.it.comp.length?JSON.parse(JSON.stringify({comp:e.it.comp, ...((e.it.sides||[]).length?{sides:e.it.sides, main:{kcal:cur.kcal,p:cur.p,c:cur.c,f:cur.f}}:{}), ...(e.it.ph?{ph:e.it.ph}:{})})):{})}); toast("Als Favorit gespeichert"); }
   saveNutri(); e.it={...e.it, ...cur}; foodEditor(e.it, e.meal, e.idx);
 }
 function favAdd(id){
   const f=favList().find(x=>x.id===id); if(!f) return; const k=UI.foodDay||todayKey(); const d=foodDay(k);
-  d[foodMeal].push({...favLive(f), fav:true, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(f.name+" eingetragen");
+  d[foodMeal].push({...favLive(f), ...favExtra(f), fav:true, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(f.name+" eingetragen");
   if(UI.mealOpen===foodMeal) mealOpen(foodMeal);
 }
 /* Alles, was du schon gegessen hast – für die Schnellsuche */
@@ -5054,7 +5084,7 @@ function foodIndex(){
   const m=new Map(); const add=(it,t,fav,meal)=>{ if(!it || !it.name || !(+it.kcal>0)) return; const k=it.name.toLowerCase().trim(); const o=m.get(k)||{n:0,last:0,fav:false,meals:{}};
     // immer 1 Portion merken: „2× Shake“ (206 kcal) → 1 Shake (103 kcal); Favoriten gelten mit ihren eigenen Werten
     const x=+it.amt>1 && !it.p100 ? +it.amt : 1; const one=x>1 ? {...it, kcal:+it.kcal/x, p:(+it.p||0)/x, c:(+it.c||0)/x, f:(+it.f||0)/x, parts:String(it.parts||"").replace(/^\d+(?:[.,]\d+)?×\s*/,"")} : it;
-    o.n++; if(fav){ o.it=pickVals(one); o.favIt=true; } else if(t>=o.last){ o.last=t; if(!o.favIt) o.it=pickVals(one); } o.fav=o.fav||fav; if(meal){ o.meals[meal]=Math.max(o.meals[meal]||0, t); } m.set(k,o); };
+    o.n++; if(fav){ o.it=pickVals(one); o.favIt=true; } else if(t>=o.last){ o.last=t; o.src=x===1?it:null; if(!o.favIt) o.it=pickVals(one); } o.fav=o.fav||fav; if(meal){ o.meals[meal]=Math.max(o.meals[meal]||0, t); } m.set(k,o); };
   Object.keys(S.food||{}).forEach(k=>{ const t=new Date(k+"T12:00:00").getTime(); MEALS.forEach(([ml])=>((S.food[k]||{})[ml]||[]).forEach((it,i)=>add(it,(+it.t||t)+i,false,ml))); });
   favList().forEach(f=>add(f,0,true)); Object.values((S.nutri&&S.nutri.std)||{}).flat().forEach(it=>add(it,0,false));
   return [...m.values()];
@@ -5067,7 +5097,7 @@ function fqResults(q){
   if(s.length<2){ UI.fqList=[]; return ""; }
   const words=s.split(/\s+/).filter(w=>w.length>=2 && !BLS_STOP.includes(w));
   const own=idx.map(o=>{ const n=o.it.name.toLowerCase(); if(!(words.length?words:[s]).every(w=>n.includes(w))) return null; return {...o, score:(n.startsWith(s)?100:0)+Math.min(30,o.n*3)+(o.fav?10:0)}; }).filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,8);
-  UI.fqList=own.map(o=>o.it);
+  UI.fqList=own.map(o=>o.it); UI.fqSrc=own.map(o=>o.src && ["kcal","p","c","f"].every(k=>Math.round(+o.src[k]||0)===o.it[k]) ? o.src : null);
   if(!own.length) return cl || `<div class="fq-none">Noch nicht eingetragen.</div>`;
   return `<div class="fq-h">Schon gegessen</div>`+own.map(row).join("")+cl;
 }
@@ -5894,8 +5924,11 @@ function scaleLine(line, x){
   });
 }
 // "1,5 kg Reis" -> {v:1.5, sp:" ", rest:"kg Reis"}
+const SHOP_UNIT=/^(kg|g|mg|ml|cl|l|TL|EL|Teelöffel|Esslöffel|Stk\.?|Stück|Prisen?|Dosen?|Pck\.?|Packungen?|Packs?|Bund|Zehen?|Scheiben?|Becher|Gläser|Glas|Tassen?|Netz|Beutel|Flaschen?|Kasten|Kästen)(?=\s|$)\s*/i;
 function splitQty(t){ const FR={"½":0.5,"¼":0.25,"¾":0.75,"⅓":1/3,"⅔":2/3};
+  const xm=String(t).match(/^\s*(\d+(?:[.,]\d+)?)\s*[x×]\s+(.+)$/i); if(xm) return {v:parseFloat(xm[1].replace(",",".")), sp:"× ", rest:xm[2]};   // „2x Milch“
   const m=String(t).match(/^\s*(\d+\s*[½¼¾]|\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[½¼¾⅓⅔])(\s*)(.*)$/); if(!m) return null;
+  if((!m[2] && /\d$/.test(m[1]) && m[3] && !SHOP_UNIT.test(m[3])) || /^up$/i.test(m[3])) return null;   // „6er Pack Eier“, „7 up“ sind Namen
   const s=m[1].replace(/\s/g,""); let v;
   if(FR[s]!=null) v=FR[s]; else if(/\d[½¼¾]/.test(s)) v=parseFloat(s)+FR[s.slice(-1)]; else if(s.includes("/")){ const [a,b]=s.split("/"); v=(+a)/(+b); } else v=parseFloat(s.replace(",","."));
   return {v, sp:m[2]||" ", rest:m[3]}; }
@@ -5906,7 +5939,7 @@ function shopAdd(id, x, only){
   const L=shopList(), src=r.name;
   lines.forEach(l=>{ const t=scaleLine(l,x); const q=splitQty(t);
     const ex = q && L.find(it=>!it.done && it.src===src && (()=>{ const o=splitQty(it.text); return o && o.rest.toLowerCase()===q.rest.toLowerCase(); })());
-    if(ex){ const o=splitQty(ex.text); ex.text=String(Math.round((o.v+q.v)*100)/100).replace(".",",")+o.sp+o.rest; }
+    if(ex){ const o=splitQty(ex.text); ex.text=String(Math.round((o.v+q.v)*100)/100).replace(".",",")+o.sp+o.rest; delete ex.q; delete ex.n; }
     else if(!q && L.some(it=>!it.done && it.src===src && it.text.toLowerCase()===t.toLowerCase())){ /* ohne Menge: schon auf der Liste */ }
     else L.push({id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), text:t, src, done:false}); });
   saveNutri(); toast(`${lines.length} ${lines.length===1?"Zutat":"Zutaten"} zur Einkaufsliste`);
@@ -5922,6 +5955,8 @@ function shopInner(){
 }
 const FREQ_DEFAULT=["Milch"];
 function freqList(){ const n=NU(); if(!Array.isArray(n.shopFreq)) n.shopFreq=FREQ_DEFAULT.slice(); return n.shopFreq; }
+// Auswahl-Fenster an Ort und Stelle erneuern: Scrollposition bleibt, keine Wechsel-Animation
+function shopPickKeep(cat){ const B=$("modalbox"), y=B.scrollTop; shopPicker(cat); B.classList.remove("swap"); B.scrollTop=y; }
 function shopRefreshPage(){ if(UI.tab==="shop") keepScrollHome(renderHome); }
 function shopPicker(cat){
   const R=recList();
@@ -5975,10 +6010,11 @@ const SHOP_RULES=[
 function shopSplit(text){
   const q=splitQty(text); let qty="", rest=text;
   if(q && q.rest){ rest=q.rest; qty=text.slice(0, text.length-q.rest.length).trim();
-    const u=rest.match(/^(kg|g|mg|ml|cl|l|TL|EL|Stk\.?|Stück|Prisen?|Dosen?|Pck\.?|Packungen?|Bund|Zehen?|Scheiben?|Becher|Gläser|Glas|Tassen?|Netz|Beutel|Flaschen?)(?=\s|$)\s*/i); if(u && u[0].trim().length<rest.length){ qty+=" "+u[1]; rest=rest.slice(u[0].length); } }
+    qty=qty.replace(/\s*x$/i,"×"); const u=rest.match(SHOP_UNIT); if(u && u[0].length<rest.length){ qty+=" "+u[1]; rest=rest.slice(u[0].length); } }
   return {qty, rest};
 }
-const shopKey = it => shopSplit(it.text).rest.toLowerCase().replace(/\s+/g," ").trim();
+const shopParts = it => it.n!=null ? {qty:it.q||"", rest:it.n} : shopSplit(it.text);   // von Hand bearbeitet: Name und Menge getrennt gespeichert
+const shopKey = it => shopParts(it).rest.toLowerCase().replace(/\s+/g," ").trim();
 function shopCat(it){ const k=shopKey(it); const c=(NU().shopCats||{})[k]; if(c && SHOP_CATS.includes(c)) return c; for(const [re,cat] of SHOP_RULES) if(re.test(k)) return cat; return null; }
 // Unbekannte Artikel einmalig von Claude zuordnen lassen (Ergebnis wird gemerkt)
 UI.shopAsked = UI.shopAsked || {};
@@ -5993,20 +6029,54 @@ async function shopClassify(){
     if(ch){ saveNutri(); if(UI.tab==="shop" && !$("modal").classList.contains("open")) keepScrollHome(renderHome); }
   }catch(_){}
 }
-function shopItemHtml(it){
-  const {qty, rest}=shopSplit(it.text); const src=it.src && it.src!=="Eigene Einträge" ? it.src : "";
-  return `<button class="sx-it ${it.done?"done":""}" data-act="shopTog" data-id="${it.id}"><i class="sx-ck"></i><span class="sx-tx"><b>${esc(rest)}</b>${src?`<small>${esc(src)}</small>`:""}</span>${qty?`<span class="sx-q">${esc(qty)}</span>`:""}</button>`;
+/* Gleiche Artikel in der Anzeige zusammenfassen – gespeichert bleiben die Einzeleinträge */
+const SHOP_SRC = it => it.src && it.src!=="Eigene Einträge" ? it.src : "";
+function shopSum(items){
+  const P=items.map(shopParts); if(items.length===1) return P[0].qty;
+  const U=new Map(), txt=[]; const add=(u,v,l)=>{ const o=U.get(u)||{v:0,l}; o.v+=v; U.set(u,o); };
+  P.forEach(p=>{ if(!p.qty) return; const q=splitQty(p.qty.replace(/×$/,"")); if(!q || !isFinite(q.v)){ if(!txt.includes(p.qty)) txt.push(p.qty); return; }
+    const u=q.rest.trim(), k=u.toLowerCase();
+    if(k==="kg") add("g",q.v*1000,"g"); else if(k==="l") add("ml",q.v*1000,"ml"); else if(k==="cl") add("ml",q.v*10,"ml"); else add(k,q.v,u); });
+  const f=v=>String(Math.round(v*100)/100).replace(".",",");
+  const out=[...U].sort((a,b)=>(a[0]?1:0)-(b[0]?1:0)).map(([k,o])=>(k==="g"||k==="ml") && o.v>=1000 ? f(o.v/1000)+(k==="g"?" kg":" l") : f(o.v)+(o.l?" "+o.l:""));
+  return [...out, ...txt].join(" + ");
 }
+function shopGroups(L){ const m=new Map(); L.forEach(it=>{ const k=shopKey(it)||it.id; if(!m.has(k)) m.set(k,[]); m.get(k).push(it); });
+  return [...m.values()].map(items=>{ const S1=[...new Set(items.map(SHOP_SRC))], R=S1.filter(Boolean); return {items, name:shopParts(items[0]).rest, qty:shopSum(items), src:R.join(", ")+(R.length && S1.includes("")?" + eigener Eintrag":"")}; }); }
+function shopItemHtml(g){ const it=g.items[0];
+  return `<button class="sx-it ${it.done?"done":""}" data-act="shopTog" data-id="${it.id}" data-ids="${g.items.map(x=>x.id).join(",")}"><i class="sx-ck"></i><span class="sx-tx"><b>${esc(g.name)}</b>${g.src?`<small>${esc(g.src)}</small>`:""}</span>${g.qty?`<span class="sx-q">${esc(g.qty)}</span>`:""}</button>`;
+}
+/* „Rückgängig“-Leiste über der Tab-Leiste (4 s) */
+function undoBar(text, fn){ let u=$("undo"); if(!u){ u=document.createElement("div"); u.id="undo"; u.setAttribute("role","status"); document.body.appendChild(u); }
+  toastHide(); u.innerHTML=`<span>${esc(text)}</span><button>Rückgängig</button>`; u.querySelector("button").onclick=()=>{ undoHide(); fn(); }; requestAnimationFrame(()=>u.classList.add("show")); clearTimeout(undoBar.t); undoBar.t=setTimeout(undoHide, 4000); }
+function undoHide(){ clearTimeout(undoBar.t); const u=$("undo"); if(u) u.classList.remove("show"); }
+// Entfernte Einträge mit neuer Kennung zurücklegen (die alte gilt im Abgleich als gelöscht)
+function shopRemove(ids, text){ const L=shopList(), gone=L.map((it,i)=>({it,i})).filter(x=>ids.includes(x.it.id)); if(!gone.length) return; NU().shop=L.filter(x=>!ids.includes(x.id)); saveNutri();
+  undoBar(text, ()=>{ const C=shopList(); gone.forEach(({it,i},n)=>C.splice(Math.min(i,C.length),0,{...it, id:"s"+Date.now().toString(36)+n+Math.random().toString(36).slice(2,5)})); saveNutri(); shopRefreshPage(); }); }
+/* Artikel lang drücken: Name, Menge, Abteilung, löschen */
+function shopEdit(ids){ const items=shopList().filter(x=>ids.includes(x.id)); if(!items.length) return; const g=shopGroups(items)[0]; undoHide();
+  UI.shopEd={ids:items.map(x=>x.id), name:g.name, qty:g.qty, cat:null};
+  const c=shopCat(items[0])||"Sonstiges";
+  modal(`<h3>Artikel bearbeiten</h3><div class="se-g"><label><span>Name</span><input id="seName" value="${esc(g.name)}" autocomplete="off" enterkeyhint="done"></label><label><span>Menge</span><input id="seQty" value="${esc(g.qty)}" autocomplete="off" enterkeyhint="done"></label></div>
+    <div class="se-h">Abteilung</div><div class="se-c">${SHOP_CATS.map(x=>`<button class="${x===c?"on":""}" data-act="shopEdCat" data-c="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <button class="m-btn pri" data-act="shopEdSave">Speichern</button><button class="se-del" data-act="shopEdDel">Löschen</button>`); }
+function shopEdSave(){ const E=UI.shopEd; if(!E) return; const nm=$("seName").value.trim(), q=$("seQty").value.trim().replace(/\s+/g," ").replace(/^(\d+(?:[.,]\d+)?)\s*x$/i,"$1×"); if(!nm){ toast("Bitte einen Namen eingeben"); return; }
+  const L=shopList(), items=L.filter(x=>E.ids.includes(x.id)); if(!items.length){ closeModal(); return; }
+  const set=(it,n,m)=>{ it.n=n; it.q=m; it.text=m?m+" "+n:n; };
+  if(q!==E.qty && items.length>1){ const src=[...new Set(items.map(SHOP_SRC).filter(Boolean))].join(", "); set(items[0],nm,q); items[0].src=src||"Eigene Einträge"; const rm=items.slice(1).map(x=>x.id); NU().shop=L.filter(x=>!rm.includes(x.id)); }
+  else if(q!==E.qty || nm!==E.name) items.forEach(it=>set(it, nm, q!==E.qty ? q : shopParts(it).qty));
+  if(E.cat){ const n=NU(); n.shopCats=n.shopCats||{}; n.shopCats[shopKey(items[0])]=E.cat; }
+  UI.shopEd=null; saveNutri(); closeModal(); shopRefreshPage(); }
 function renderShop(){
-  const L=shopList(), open=L.filter(x=>!x.done), done=L.filter(x=>x.done);
-  const pct=L.length? Math.round(done.length/L.length*100) : 0;
+  const L=shopList(), open=shopGroups(L.filter(x=>!x.done)), done=shopGroups(L.filter(x=>x.done));
+  const pct=L.length? Math.round(done.length/(open.length+done.length)*100) : 0;
   const head = `<div class="h-title">Einkauf</div>
     <div class="sx-sub"><span>${L.length? (open.length? `Noch ${open.length} Artikel` : "Alles im Wagen") : ""}</span>${L.length?`<button class="link sm" data-act="shopShare">Teilen</button>`:""}</div>
     ${L.length?`<div class="sx-thin"><i style="width:${pct}%"></i></div>`:""}`;
   const add = `<div class="sx-addrow"><span class="sx-plus">${IC.plus||"+"}</span><input id="shopIn" placeholder="Artikel hinzufügen" enterkeyhint="enter"><button data-act="shopNew" class="sx-addbtn" aria-label="Hinzufügen">Hinzufügen</button></div>
     <button class="sx-pick" data-act="shopPick">Aus Rezepten & Häufig wählen ›</button>`;
   if(!L.length) return `<div class="home shop-page">${head}${add}<div class="sx-none">${IC.cart}<b>Liste ist leer</b><p>Füge Artikel hinzu oder übernimm Zutaten aus deinen Rezepten.</p></div></div>`;
-  const groups={}; open.forEach(it=>{ const c=shopCat(it)||"Sonstiges"; (groups[c]=groups[c]||[]).push(it); });
+  const groups={}; open.forEach(g=>{ const c=shopCat(g.items[0])||"Sonstiges"; (groups[c]=groups[c]||[]).push(g); });
   const groupsHtml = SHOP_CATS.filter(c=>groups[c]).map(c=>`<div class="sx-gh"><span>${c}</span><em>${groups[c].length}</em></div><div class="sx-list">${groups[c].map(shopItemHtml).join("")}</div>`).join("");
   const cart = done.length ? `<details class="sx-cart" ${UI.shopCart?"open":""}><summary><span>Im Wagen</span><em>${done.length}</em><i></i></summary><div class="sx-list">${done.map(shopItemHtml).join("")}</div><button class="sx-rm" data-act="shopClearDone">Erledigte entfernen</button></details>` : "";
   const clear = `<button class="sx-clear hold-btn hold-red" data-hold="shopClear"><span class="hold-lbl">Ganze Liste leeren</span><span class="hold-fill" aria-hidden="true">Ganze Liste leeren</span></button>`;
@@ -6020,7 +6090,7 @@ function shopModal(){
 }
 async function shopShare(){
   const L=shopList().filter(x=>!x.done); if(!L.length){ toast("Nichts offen auf der Liste"); return; }
-  const text="Einkaufsliste\n"+L.map(x=>"• "+x.text).join("\n");
+  const text="Einkaufsliste\n"+shopGroups(L).map(g=>"• "+(g.qty?g.qty+" ":"")+g.name).join("\n");
   try{ if(navigator.share){ await navigator.share({title:"Einkaufsliste", text}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(text); toast("Liste kopiert – z. B. in Notizen oder WhatsApp einfügen"); return; }catch(_){}
   modal(`<h3>Liste kopieren</h3><p>Text markieren und kopieren:</p><textarea id="shopTxt" rows="10" style="width:100%;border:0;border-radius:12px;background:var(--tile);padding:10px;font:inherit;color:var(--ink)">${esc(text)}</textarea><button class="m-btn" data-act="shopOpen">Zurück</button>`);
@@ -6370,7 +6440,7 @@ function nuThumb(file){
 }
 document.addEventListener("change", ev=>{ if(ev.target.id==="recLabPhoto"){ const fs=[...(ev.target.files||[])]; ev.target.value=""; recLabRead(fs); } });
 document.addEventListener("change", ev=>{ if(ev.target.id==="recPhoto"){ const f=ev.target.files&&ev.target.files[0]; ev.target.value=""; recPhotoRead(f); } });
-document.addEventListener("keydown", ev=>{ if(ev.target.id==="shopIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=shopNew]"); if(b) b.click(); }  if(ev.target.id==="freqIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=shopFreqNew]"); if(b) b.click(); } });
+document.addEventListener("keydown", ev=>{ if((ev.target.id==="seName"||ev.target.id==="seQty") && ev.key==="Enter"){ ev.preventDefault(); shopEdSave(); return; } if(ev.target.id==="shopIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=shopNew]"); if(b) b.click(); }  if(ev.target.id==="freqIn" && ev.key==="Enter"){ ev.preventDefault(); const b=document.querySelector("[data-act=shopFreqNew]"); if(b) b.click(); } });
 document.addEventListener("change", async ev=>{ if(ev.target.id!=="fdPhotoIn") return; const f=ev.target.files&&ev.target.files[0]; ev.target.value=""; if(!f) return;
   const thumb=await nuThumb(f); UI.fdPhoto={file:f, thumb}; const box=$("fdPh"); if(box){ box.classList.add("has"); box.querySelector(".fd-ph-e").innerHTML=`${thumb?`<img src="${thumb}" alt="">`:`<i class="fd-ph-i">${svgIc("camera")}</i>`}<b>Foto gewählt</b><small>Antippen zum Ändern</small>`; }
   const q=$("fdQ"); if(q) q.placeholder="Optional: was ist drauf? z. B. Hähnchen-Curry, Reis ca. 150 g"; });
@@ -6678,7 +6748,7 @@ function inPlanWhere(id){ return PLAN.workouts.filter(w=>w.exercises.some(e=>e.i
 function renderLibrary(){
   UI.libCat = UI.libCat || "Meine";
   return `<div class="home lib">
-    <div class="h-title">Übungen</div><div class="h-sub">${libAll().length} Übungen</div>
+    <div class="h-title">Übungen</div><div class="h-sub">${new Set(PLAN.workouts.flatMap(w=>w.exercises.map(e=>e.id))).size} im Plan · ${libAll().length} gesamt</div>
     <div class="lib-search"><input id="libQ" type="search" placeholder="Übung suchen" value="${esc(UI.libQ||"")}" autocomplete="off"><button class="lib-plus" data-act="libNew" aria-label="Eigene Übung anlegen">+</button></div>
     <div class="lib-cats">${LIB_CATS.map(c=>`<button class="${UI.libCat===c?"on":""}" data-act="libCat" data-c="${c}">${c}</button>`).join("")}</div>
     <div id="libList">${libListHTML()}</div>
@@ -6686,12 +6756,21 @@ function renderLibrary(){
 }
 // Übungsname: im Plan gilt der Planname (so heißt die Übung auch im Training und unter Fortschritt)
 function exNameOf(id){ for(const w of PLAN.workouts){ const e=w.exercises.find(x=>x.id===id); if(e) return e.name; } const x=libFind(id); return x?x.name:id; }
+// „Meine“: nächstes Gewicht und Richtung, bei Stillstand die Wochen
+function libNext(e){ let r=null, st=null; try{ r=nextRec(e); st=stagnation(e); }catch(_){} if(!r && !st) return "";
+  const kg = r && r.kg!=null ? (+r.kg>0 ? fmtNum(r.kg)+" kg" : repTxt(e)+" Wdh") : r && r.action==="up" ? "schwerer" : "–"; const dir = r && {up:"↑ steigern",hold:"→ halten",down:"↓ senken"}[r.action];
+  return `<div class="lm-n"><b>${kg}</b>${st?`<span class="w">⚠ ${st.weeks} Wo.</span>`:dir?`<span>${dir}</span>`:""}</div>`; }
 function libListHTML(){
   const q=foldQ(UI.libQ).trim();
   const mine=UI.libCat==="Meine"; const planIds=PLAN.workouts.flatMap(w=>w.exercises.map(e=>e.id));
   let items=libAll().filter(x=>(UI.libCat==="Alle"||x.cat===UI.libCat||(mine&&(planIds.includes(x.id)||x.custom))) && (!q || [x.name, exNameOf(x.id), x.en, x.prim, x.equip].some(v=>foldQ(v).includes(q))));
   if(mine) items.sort((a,b)=>planIds.indexOf(a.id)-planIds.indexOf(b.id));
   if(!items.length) return `<div class="empty">${mine&&!q?"Noch keine Übungen in deinen Splits. Tippe unter „Alle“ eine Übung an und füge sie einem Split hinzu.":"Keine Übung gefunden."}</div>`;
+  if(mine){
+    const row=(x,e)=>{ const ex={...(exDef(x.id)||{}), id:x.id, muscle:x.prim}; return `<button class="ex-row" data-act="libOpen" data-id="${x.id}">${thumb(ex)}<div class="lm-t"><div class="ex-name">${esc(e?e.name:exNameOf(x.id))}</div><div class="ex-meta"><span>${esc(x.prim)}</span></div></div>${e?libNext(e):""}</button>`; };
+    const grp=(t,rows)=>rows.length?`<div class="lm-g">${esc(t)}</div><div class="ex-list">${rows.join("")}</div>`:"";
+    return PLAN.workouts.map(w=>grp(w.name, w.exercises.map(e=>{ const x=items.find(i=>i.id===e.id); return x?row(x,e):""; }).filter(Boolean))).join("") + grp("Nicht im Plan", items.filter(x=>!planIds.includes(x.id)).map(x=>row(x)));
+  }
   return `<div class="ex-list">${items.map(x=>{ const ex={...(exDef(x.id)||{}), id:x.id, muscle:x.prim}; const wh=inPlanWhere(x.id);
     return `<button class="ex-row" data-act="libOpen" data-id="${x.id}">${thumb(ex)}<div style="min-width:0"><div class="ex-name">${esc(exNameOf(x.id))}</div><div class="ex-meta"><span>${esc(x.equip)}</span><span>${esc(x.prim)}</span>${wh.length&&!mine?`<span class="ex-plan">${wh.join(", ")}</span>`:""}</div></div></button>`; }).join("")}</div>`;
 }
@@ -6778,12 +6857,14 @@ Antworte NUR mit JSON: {"action":"up"|"hold"|"down","kg":<Zahl>,"kurz":"<Grund i
 function libAddDummy(){}
 function libAdd(id, wid){
   const w=W(wid); const d=exDef(id)||{name:id};
-  const list=w.exercises.map(e=>({id:e.id, sets:e.sets, reps:e.reps, repsMax:e.repsMax||null, rest:e.rest||S.settings.rest}));
+  const list=w.exercises.map(e=>({id:e.id, sets:e.sets, reps:e.reps, repsMax:e.repsMax||null, rest:e.rest||S.settings.rest, ...(e.alt?{alt:e.alt}:{})}));
   list.push({id, sets:d.sets||3, reps:d.reps||10, repsMax:null, rest:d.rest||120});
   S.settings.plan=S.settings.plan||{}; S.settings.plan[wid]=list;
   S.settings.order=S.settings.order||{}; S.settings.order[wid]=list.map(x=>x.id);
   try{ localStorage.setItem(LS_KEY+"-setlocal","1"); }catch(_){}
   buildPlan(); applyOrder(); saveLocal(); saveSettingsRemote();
+  // läuft gerade dieses Training, gehört die Übung sofort dazu
+  const A=S.active; if(A && A.workoutId===wid){ A.base=A.base||{}; (AW(A)||{exercises:[]}).exercises.forEach(e=>{ if(A.ex[e.id]) return; if(!A.base[e.id]) A.base[e.id]=nextRec(e); A.ex[e.id]=exInit(e, A.base[e.id]); }); persist(); if(UI.workoutOpen) renderWorkout(); updateFab(); }
   closeModal(); renderHome(); toast(d.name+" zu "+w.name+" hinzugefügt");
 }
 
@@ -6962,7 +7043,7 @@ document.addEventListener("pointerdown", ev=>{
   try{ navigator.vibrate&&navigator.vibrate(10); }catch(_){}
   holdT=setTimeout(()=>{ holdT=null; const bb=holdB; holdB=null; if(bb) bb.classList.remove("holding");
     try{ navigator.vibrate&&navigator.vibrate([30,40,30]); }catch(_){}
-    if(bb && bb.dataset.hold==="shopClear"){ NU().shop=[]; saveNutri(); keepScrollHome(renderHome); toast("Einkaufsliste geleert"); return; }
+    if(bb && bb.dataset.hold==="shopClear"){ shopRemove(shopList().map(x=>x.id), "Liste geleert"); keepScrollHome(renderHome); return; }
     closeModal(); if(UI.ex) { UI.ex=null; $("exsheet").classList.remove("open"); $("scrim2").classList.remove("open"); }
     if(bb && bb.dataset.hold==="cancel"){ cancel(); toast("Training verworfen"); } else finish(); }, b.dataset.hold==="cancel" ? 2000 : 3000);   // Verwerfen: 2 s halten
 });
@@ -7102,7 +7183,7 @@ document.addEventListener("click", ev=>{
       const x=a.ex[UI.ex], i=+b.dataset.i, s=x.sets[i], e=AW(a).exercises.find(o=>o.id===UI.ex);
       const d=parseFloat(b.dataset.d);
       if(b.dataset.f==="kg"){ const base = num(s.kg) ?? 0; s.kg = stackOf(e) ? snapStack(e, base, d>0?"up":"down", base) : Math.max(0, Math.round((base+d)*100)/100); }
-      else { const base = num(s.reps) ?? e.reps; s.reps = Math.max(0, base+d); }
+      else { const base = num(s.reps) ?? e.reps; s.reps = Math.max(0, base+d); s.repsAuto=false; }
       persist();
       // nur die betroffene Zeile aktualisieren – kein Neuaufbau, kein Springen
       const row = $("exsheet").querySelector(`input[data-in="kg"][data-i="${i}"]:not([data-warm])`)?.closest(".set-r");
@@ -7147,7 +7228,7 @@ document.addEventListener("click", ev=>{
     case "mealOpen": mealOpen(b.dataset.m); break;
     case "nuTab": { if(UI.nuTab===b.dataset.t) break; const prev=segPrev(b); UI.nuTab=b.dataset.t; window.scrollTo(0,0); renderHome._noAnim=true; renderHome(); segAnim(prev, "nuTab"); break; }
     case "foodDay": { const cur=new Date((UI.foodDay||todayKey())+"T12:00:00"); cur.setDate(cur.getDate()+(+b.dataset.d)); const k=todayKey(cur); if(k<=todayKey()){ UI.foodDay=k; renderHome(); } break; }
-    case "foodAdd": { foodMeal=b.dataset.m; foodAddMenu(); break; }
+    case "foodAdd": { if(b.classList.contains("fr-add")) UI.mealOpen=null; foodMeal=b.dataset.m; foodAddMenu(); break; }
     case "resumeHero": if(UI.rdHero){ UI.rdHero=false; rdGo(); } else { hideRestDone(); resumeWorkout(); } break;
     case "finDone": finHide(); break;
     case "faView": foodAddMenu(b.dataset.v||null); break;
@@ -7197,7 +7278,7 @@ document.addEventListener("click", ev=>{
     case "favToggle": favToggle(); break;
     case "favAdd": favAdd(b.dataset.id); break;
     case "foodDayGo": { UI.foodDay=b.dataset.k===todayKey()?null:b.dataset.k; keepScrollHome(renderHome); break; }
-    case "fqAdd": { const it=(UI.fqList||[])[+b.dataset.i]; if(!it) break; const k=UI.foodDay||todayKey(); foodDay(k)[foodMeal].push({...it, t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(it.name+" eingetragen"); if(UI.mealOpen===foodMeal) mealOpen(foodMeal); break; }
+    case "fqAdd": { const it=(UI.fqList||[])[+b.dataset.i]; if(!it) break; const k=UI.foodDay||todayKey(), sr=(UI.fqSrc||[])[+b.dataset.i]; foodDay(k)[foodMeal].push({...(sr?foodCopy(sr):it), t:Date.now()}); saveFoodDay(k); closeModal(); keepScrollHome(renderHome); toast(it.name+" eingetragen"); if(UI.mealOpen===foodMeal) mealOpen(foodMeal); break; }
     case "pgAdd": { const pl=UI.pgPlan; if(!pl) break; const k=todayKey(), d=foodDay(k); pl.items.forEach(it=>d.snack.push({...it, t:Date.now()})); saveFoodDay(k); keepScrollHome(renderHome); toast("Als Snack eingetragen"); break; }
     case "recNew": recEditor(null); break;
     case "recImport": recImport(); break;
@@ -7244,21 +7325,24 @@ document.addEventListener("click", ev=>{
     case "recCutSave": recCutSave(b.dataset.id); break;
     case "shopOpen": shopModal(); break;
     case "shopAdd": shopAdd(b.dataset.id, +b.dataset.x||1); break;
-    case "shopTog": { const it=shopList().find(x=>x.id===b.dataset.id); if(it){ it.done=!it.done; saveNutri(); if(UI.tab==="shop" && !$("modal").classList.contains("open")){ if(it.done && b.closest(".sx-list") && !b.closest(".sx-cart")){ b.classList.add("done","out"); b.style.height=b.offsetHeight+"px"; requestAnimationFrame(()=>b.classList.add("go")); setTimeout(()=>keepScrollHome(renderHome),320); } else keepScrollHome(renderHome); break; } b.classList.toggle("done", it.done); const sm=document.querySelector(".shop-m .sh-sum"); if(sm){ const L=shopList(), o=L.filter(x=>!x.done).length; sm.textContent=`${o} offen${L.length-o?` · ${L.length-o} erledigt`:""}`; } } break; }
+    case "shopTog": { const ids=(b.dataset.ids||b.dataset.id).split(","), its=shopList().filter(x=>ids.includes(x.id)), it=its[0]; if(it){ const on=!it.done; its.forEach(x=>x.done=on); saveNutri(); if(UI.tab==="shop" && !$("modal").classList.contains("open")){ if(on) undoBar(shopParts(it).rest+" im Wagen", ()=>{ shopList().forEach(x=>{ if(ids.includes(x.id)) x.done=false; }); saveNutri(); shopRefreshPage(); }); else undoHide(); if(on && b.closest(".sx-list") && !b.closest(".sx-cart")){ b.classList.add("done","out"); b.style.height=b.offsetHeight+"px"; requestAnimationFrame(()=>b.classList.add("go")); setTimeout(shopRefreshPage,320); } else keepScrollHome(renderHome); break; } b.classList.toggle("done", it.done); const sm=document.querySelector(".shop-m .sh-sum"); if(sm){ const L=shopList(), o=L.filter(x=>!x.done).length; sm.textContent=`${o} offen${L.length-o?` · ${L.length-o} erledigt`:""}`; } } break; }
+    case "shopEdCat": { if(UI.shopEd) UI.shopEd.cat=b.dataset.c; b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); break; }
+    case "shopEdSave": shopEdSave(); break;
+    case "shopEdDel": { const E=UI.shopEd; if(!E) break; UI.shopEd=null; closeModal(); shopRemove(E.ids, E.name+" gelöscht"); shopRefreshPage(); break; }
     case "shopNew": { const el=$("shopIn"); const v=el&&el.value.trim(); if(!v){ shopPicker(); break; } const kb=document.activeElement===el; shopList().push({id:"s"+Date.now().toString(36), text:v, src:"Eigene Einträge", done:false}); saveNutri(); shopModal(); if(kb){ const n=$("shopIn"); if(n) n.focus({preventScroll:true}); } break; }   // per Eingabetaste: Feld bleibt fokussiert -> Tastatur bleibt offen für den nächsten Artikel
     case "shopShare": shopShare(); break;
     case "shopPick": shopPicker(b.dataset.c); break;
-    case "shopSelTog": { const s=UI.shopSel; if(!s) break; const i=+b.dataset.i; s.on[i]=!s.on[i]; shopPicker("r:"+s.id); break; }
-    case "shopSelX": { const s=UI.shopSel; if(!s) break; s.x=+b.dataset.x; shopPicker("r:"+s.id); break; }
-    case "shopSelAll": { const s=UI.shopSel; const r=s&&recList().find(x=>x.id===s.id); if(!r) break; const n=(r.ingredients||"").split(/\n+/).filter(t=>t.trim()).length; const all=Object.values(s.on).filter(Boolean).length===n; s.on={}; if(!all) for(let i=0;i<n;i++) s.on[i]=true; shopPicker("r:"+s.id); break; }
+    case "shopSelTog": { const s=UI.shopSel; if(!s) break; const i=+b.dataset.i; s.on[i]=!s.on[i]; shopPickKeep("r:"+s.id); break; }
+    case "shopSelX": { const s=UI.shopSel; if(!s) break; s.x=+b.dataset.x; shopPickKeep("r:"+s.id); break; }
+    case "shopSelAll": { const s=UI.shopSel; const r=s&&recList().find(x=>x.id===s.id); if(!r) break; const n=(r.ingredients||"").split(/\n+/).filter(t=>t.trim()).length; const all=Object.values(s.on).filter(Boolean).length===n; s.on={}; if(!all) for(let i=0;i<n;i++) s.on[i]=true; shopPickKeep("r:"+s.id); break; }
     case "shopSelAdd": { const s=UI.shopSel; if(!s) break; const idx=Object.keys(s.on).filter(k=>s.on[k]).map(Number); if(!idx.length) break; shopAdd(s.id, s.x, idx); UI.shopSel=null; shopModal(); break; }
     case "shopFreq": { const t=freqList()[+b.dataset.i]; if(!t) break; const L=shopList(); const ex=L.find(x=>!x.done && x.text.toLowerCase()===t.toLowerCase());
       if(ex){ L.splice(L.indexOf(ex),1); toast(t+" von der Liste genommen"); } else { L.push({id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), text:t, src:"Häufig", done:false}); toast(t+" auf der Liste"); }
-      saveNutri(); shopRefreshPage(); shopPicker("freq"); break; }
-    case "shopFreqDel": { const F=freqList(); F.splice(+b.dataset.i,1); saveNutri(); shopPicker("freq"); break; }
-    case "shopFreqNew": { const el=$("freqIn"); const v=el&&el.value.trim(); if(!v) break; const F=freqList(); if(!F.some(x=>x.toLowerCase()===v.toLowerCase())) F.push(v); saveNutri(); shopPicker("freq"); break; }
+      saveNutri(); shopRefreshPage(); shopPickKeep("freq"); break; }
+    case "shopFreqDel": { const F=freqList(); F.splice(+b.dataset.i,1); saveNutri(); shopPickKeep("freq"); break; }
+    case "shopFreqNew": { const el=$("freqIn"); const v=el&&el.value.trim(); if(!v) break; const F=freqList(); if(!F.some(x=>x.toLowerCase()===v.toLowerCase())) F.push(v); saveNutri(); shopPickKeep("freq"); break; }
     case "shopRec": { shopAdd(b.dataset.id, +b.dataset.x||1); shopModal(); break; }
-    case "shopClearDone": { const keep=shopList().filter(x=>!x.done), gone=shopList().length-keep.length; if(!gone){ toast("Nichts abgehakt"); break; } NU().shop=keep; saveNutri(); shopModal(); toast(gone+(gone===1?" Eintrag":" Einträge")+" entfernt"); break; }
+    case "shopClearDone": { const D=shopList().filter(x=>x.done), gone=shopGroups(D).length; if(!gone){ toast("Nichts abgehakt"); break; } shopRemove(D.map(x=>x.id), gone+" Artikel entfernt"); shopModal(); break; }
     case "shopClearAll": { NU().shop=[]; saveNutri(); shopModal(); break; }
     case "recEdit": recEditor(recList().find(x=>x.id===b.dataset.id)); break;
     case "recCalc": recCalc(); break;
@@ -7337,6 +7421,8 @@ document.addEventListener("pointermove", ev=>{ if(!scrub) return; const dx=Math.
   setTimeout(()=>{ if(scrub && scrub.w===s.w) return; const ln=s.w.querySelector(".bc-line"); if(ln) ln.style.display="none"; const tp=s.w.querySelector(".bc-tip"); if(tp) tp.style.display="none"; }, 2500); }));
 // Tooltip im Gewichtsdiagramm / Volumenbalken
 function showTip(ev){
+  // Diagramme: immer der nächstgelegene Punkt (die Trefferflächen überlappen bei vielen Messungen)
+  const cw=ev.target.closest(".bc-wrap"); if(cw && cw.querySelector("[data-bt]")){ if(ev.type==="pointerover" && ev.pointerType==="mouse" && !scrub) scrubAt(cw, ev.clientX); return; }
   const t=ev.target.closest("[data-bt],[data-tip]");
   document.querySelectorAll(".bc-tip").forEach(x=>{ if(!t || !t.dataset.bt || !x.parentElement.contains(t)) x.style.display="none"; });
   const tip = t && t.dataset.bt ? t.closest(".bc-wrap").querySelector(".bc-tip") : null;
@@ -7355,7 +7441,7 @@ document.addEventListener("input", ev=>{ if(ev.target.id==="libQ"){ UI.libQ=ev.t
 document.addEventListener("input", ev=>{
   const inp = ev.target; if(!inp.dataset.in || !S.active || !UI.ex) return;
   const x = S.active.ex[UI.ex]; const s = inp.dataset.warm? (x.wu||[])[+inp.dataset.i] : x.sets[+inp.dataset.i]; if(!s) return;
-  if(inp.dataset.in==="kg"){ s.kg = num(inp.value); s.kgAuto=false; s.edited=true; } else s.reps = num(inp.value)==null?null:Math.round(num(inp.value));
+  if(inp.dataset.in==="kg"){ s.kg = num(inp.value); s.kgAuto=false; s.edited=true; } else { s.reps = num(inp.value)==null?null:Math.round(num(inp.value)); s.repsAuto=false; }
   const e = AW(S.active).exercises.find(o=>o.id===UI.ex);
   const rmEl = inp.parentElement.querySelector(".rm"); const rm = repMax(num(s.kg), num(s.reps), e.reps);
   if(rmEl && !inp.dataset.warm) rmEl.textContent = rm==null?"–":fmtNum(rm);
@@ -7403,7 +7489,9 @@ function ktDel(inp){ if(ktFreshTake(inp)){ KP.t=Date.now(); inp.dispatchEvent(ne
 function ktAutoShift(inp){ const v=inp.value, a=inp.selectionStart??v.length, pre=v.slice(0,a); return !pre.trim() || /[.!?]\s$|\n$/.test(pre); }
 function kpSet(inp, v){ inp.value=v; KP.fresh=false; KP.t=Date.now(); inp.dispatchEvent(new Event("input",{bubbles:true})); if(KP.inp===inp) kpSync(); }
 function kpSync(){ if(!KP.el||!KP.inp) return; const c=KP.el.querySelector('[data-k=","]'); if(c) c.disabled = KP.inp.dataset.kpmode==="numeric";
- }
+  const d=KP.el.querySelector(".kp-done"), i=kpSetIdx(KP.inp), t=i<0?"Fertig":"Satz "+(i+1); if(d && d.dataset.t!==t){ d.dataset.t=t; d.classList.toggle("chk-set", i>=0); d.innerHTML = i<0 ? t : `${IC.check}<span>${t}</span>`; d.setAttribute("aria-label", i<0?t:t+" abhaken"); } }
+// Wdh-Feld des aktiven Arbeitssatzes offen? Dann hakt die große Taste den Satz direkt ab
+function kpSetIdx(inp){ if(!inp || inp.dataset.in!=="reps" || inp.dataset.warm || !S.active || !UI.ex) return -1; const x=S.active.ex[UI.ex], i=+inp.dataset.i; return x && activeIdx(x)===i ? i : -1; }
 function kpNext(inp){ const root=inp.closest(".sheet,.modal-box,.home")||document; const L=[...root.querySelectorAll("input[data-kpmode]")].filter(x=>x.offsetParent!==null && !x.disabled); const i=L.indexOf(inp); return i>=0 ? L[i+1] : null; }
 function kpBuild(){
   if(KP.el) return; const d=document.createElement("div"); d.id="kp"; d.setAttribute("aria-hidden","true");
@@ -7415,6 +7503,9 @@ function kpBuild(){
   const up=()=>{ clearTimeout(KP.rpT); clearInterval(KP.rpI); const hb=KP.hitB; KP.hitB=null; const w=Math.max(0,70-(Date.now()-(KP.hitT||0)));
     setTimeout(()=>{ if(hb && hb!==KP.hitB) hb.classList.remove("hit"); if(!KP.hitB){ const pp=d.querySelector(".kt-pop"); pp&&pp.classList.remove("on"); } }, w); };
   ["pointerup","pointercancel"].forEach(t=>document.addEventListener(t, up));
+  document.addEventListener("pointercancel", ()=>{ KP.ck=null; });
+  document.addEventListener("pointerup", ev=>{ const c=KP.ck; KP.ck=null; if(!c || KP.inp!==c.inp) return; const r=c.b.getBoundingClientRect(); if(ev.clientX<r.left-12||ev.clientX>r.right+12||ev.clientY<r.top-12||ev.clientY>r.bottom+12) return;
+    const i=kpSetIdx(c.inp); kpHide(true); if(i<0) return; const k=$("exsheet").querySelector(`.chk[data-act=check][data-i="${i}"]`); if(k) k.click(); });
   d.addEventListener("pointerdown", ev=>{ ev.preventDefault(); const b=ev.target.closest("button[data-k]"); if(!b||b.disabled||!KP.inp) return; const inp=KP.inp, key=b.dataset.k;
     if(KP.hitB && KP.hitB!==b) KP.hitB.classList.remove("hit");
     b.classList.add("hit"); KP.hitB=b; KP.hitT=Date.now();
@@ -7428,7 +7519,7 @@ function kpBuild(){
     if(/^\d$/.test(key)){ const cur=KP.fresh?"":inp.value; if(cur.replace(/\D/g,"").length>=(inp.maxLength>0?inp.maxLength:6)) return; kpSet(inp, (cur==="0"?"":cur)+key); }
     else if(key===","){ const cur=KP.fresh?"":inp.value; if(cur.includes(",")) return; kpSet(inp, (cur||"0")+","); }
     else if(key==="del"){ kpSet(inp, KP.fresh?"":inp.value.slice(0,-1)); }
-    else if(key==="done") kpHide(true);
+    else if(key==="done"){ if(kpSetIdx(inp)<0) kpHide(true); else KP.ck={b, inp}; }   // Satz abhaken erst beim Loslassen auf der Taste (iPhone: Ton und Haptik brauchen das)
     else if(key.startsWith("c:")){ let ch=key.slice(2); const wasShift=KP.shift; if(KP.shift){ if(ch!=="ß") ch=ch.toUpperCase(); KP.shift=false; } ktIns(inp, ch); if(wasShift) ktCase(); }
     else if(key==="sp"){ ktIns(inp, " "); const s=ktAutoShift(inp); if(s!==!!KP.shift){ KP.shift=s; ktCase(); } }
     else if(key==="tdel"){ ktDel(inp); const s=ktAutoShift(inp); if(s!==!!KP.shift){ KP.shift=s; ktCase(); } }
@@ -7646,7 +7737,7 @@ if(S.active){ const w0=AW(S.active); if(w0){ try{ w0.exercises.forEach(e=>{ if(!
       x.sets.forEach(s=>{ if(!s.done && !s.edited && s.kgAuto===undefined){ s.kg=r.kg; s.kgAuto=true; if(s.reps==null) s.reps=e.reps; } }); });
     S.active.prefilled=true; }
   Object.keys(S.active.ex).forEach(id=>{ if(!w0.exercises.some(e=>e.id===id) && !S.active.ex[id].sets.some(s=>s.done)) delete S.active.ex[id]; });
-  w0.exercises.forEach(e=>{ if(!S.active.ex[e.id]){ const r=S.active.base[e.id]; S.active.ex[e.id]={warm:null,sets:Array.from({length:e.sets},()=>(r&&r.kg!=null?{kg:r.kg,reps:e.reps,done:false,kgAuto:true}:{kg:null,reps:null,done:false}))}; } }); saveLocal(); } else S.active=null; }
+  w0.exercises.forEach(e=>{ if(!S.active.ex[e.id]){ S.active.ex[e.id]=exInit(e, S.active.base[e.id]); } }); saveLocal(); } else S.active=null; }
 renderAll();
 if(S.active){ /* laufendes Training nach Neuladen direkt öffnen */ openWorkout(); if(allSetsDone(S.active)) setTimeout(()=>{ if(S.active && allSetsDone(S.active)) finish(); }, 600); }
 initCloud();
@@ -7722,6 +7813,7 @@ const haptic=(()=>{ let l=null; return ()=>{ try{
     [".hw[data-w], .hw-home .w-card[data-w]", b=>{ const w=b.dataset.w; const run=S.active&&S.active.workoutId===w; return [
       {t:run?"Fortsetzen":"Training starten", f:()=>run?resumeWorkout():fire("start",{w})},
       {t:"Vorschau", f:()=>openPreview(w)} ]; }],
+    [".shop-page .sx-it", b=>()=>shopEdit((b.dataset.ids||b.dataset.id).split(","))],   // direkt ins Bearbeiten-Fenster
   ];
   const match=t=>{ for(const [sel,fn] of MENUS){ const el=t.closest&&t.closest(sel); if(el) return [el,fn]; } return null; };
   let st=null, eat=false;
@@ -7733,8 +7825,10 @@ const haptic=(()=>{ let l=null; return ()=>{ try{
   document.addEventListener("click", ev=>{ if(eat){ eat=false; ev.preventDefault(); ev.stopPropagation(); } }, true);
   document.addEventListener("contextmenu", ev=>{ if(match(ev.target)) ev.preventDefault(); });
   function open(el, items){
+    if(typeof items==="function" && !el.isConnected) return;
     eat=true; haptic(); let upd=false; const onUp=()=>{ if(upd) return; upd=true; setTimeout(()=>eat=false, 400); };   // Klick nach dem Loslassen nicht als Auswahl werten
     document.addEventListener("pointerup", onUp, {capture:true, once:true}); document.addEventListener("touchend", onUp, {capture:true, once:true}); setTimeout(()=>{ if(!upd) onUp(); }, 4000);
+    if(typeof items==="function"){ items(); return; }
     const r=el.getBoundingClientRect(); const ov=document.createElement("div"); ov.className="ctx-ov";
     const cl=el.cloneNode(true); cl.className+=" ctx-clone"; cl.removeAttribute("data-act"); cl.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
     const mh=items.length*46, below=r.bottom+10+mh < innerHeight-20;

@@ -165,6 +165,8 @@ def main():
                 msg = str(e).split('\n')[0][:400]; fails.append(name); print('FEHLER ', fn.__doc__, '→', msg, flush=True)
                 if os.environ.get('GITHUB_ACTIONS'): print(f'::error title={BROWSER} {name}::{msg}')
                 if not isinstance(e, AssertionError): traceback.print_exc(limit=-3)
+                try: print('        offen:', a.js("()=>JSON.stringify({tab:UI.tab,y:scrollY,fenster:[...document.querySelectorAll('.open')].map(e=>e.id+': '+(e.innerText||'').slice(0,160)),seite:document.querySelector('#app').innerText.slice(0,120)})"))
+                except Exception: pass
                 if a and a.errs: print('        JS:', a.errs[:4])
                 try: a.p.screenshot(path=f'{OUT}/{BROWSER}-{name}.png')
                 except Exception: pass

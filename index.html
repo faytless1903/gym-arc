@@ -6057,7 +6057,7 @@ function shopRemove(ids, text){ const L=shopList(), gone=L.map((it,i)=>({it,i}))
 function shopEdit(ids){ const items=shopList().filter(x=>ids.includes(x.id)); if(!items.length) return; const g=shopGroups(items)[0]; undoHide();
   UI.shopEd={ids:items.map(x=>x.id), name:g.name, qty:g.qty, cat:null};
   const c=shopCat(items[0])||"Sonstiges";
-  modal(`<h3>Artikel bearbeiten</h3><div class="se-g"><label><span>Name</span><input id="seName" value="${esc(g.name)}" autocomplete="off" enterkeyhint="done"></label><label><span>Menge</span><input id="seQty" value="${esc(g.qty)}" autocomplete="off" enterkeyhint="done"></label></div>
+  modal(`<h3>Artikel bearbeiten</h3><div class="se-g"><label><span>Name</span><input id="seName" value="${esc(g.name)}" autocomplete="off" enterkeyhint="enter"></label><label><span>Menge</span><input id="seQty" value="${esc(g.qty)}" autocomplete="off" enterkeyhint="enter"></label></div>
     <div class="se-h">Abteilung</div><div class="se-c">${SHOP_CATS.map(x=>`<button class="${x===c?"on":""}" data-act="shopEdCat" data-c="${esc(x)}">${esc(x)}</button>`).join("")}</div>
     <button class="m-btn pri" data-act="shopEdSave">Speichern</button><button class="se-del" data-act="shopEdDel">Löschen</button>`); }
 function shopEdSave(){ const E=UI.shopEd; if(!E) return; const nm=$("seName").value.trim(), q=$("seQty").value.trim().replace(/\s+/g," ").replace(/^(\d+(?:[.,]\d+)?)\s*x$/i,"$1×"); if(!nm){ toast("Bitte einen Namen eingeben"); return; }

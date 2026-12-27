@@ -116,6 +116,12 @@ def t_uebung_dazu(a):
     a.js("()=>startWorkout('push')"); a.w(700); a.js("()=>libAdd('nh','push')"); a.w(400); a.js('()=>resumeWorkout()'); a.w(700); assert a.p.locator('#workout.open').count(), 'Fortsetzen geht nicht'
     eq(a.js("()=>S.active.ex.nh&&S.active.ex.nh.sets.length>0"), True, 'neue Übung im Training')
     eq(a.js("()=>libAll().map(x=>{try{libOpen(x.id);openExChart(x.id);return null}catch(e){return x.id+': '+e.message}}).filter(Boolean)"), [], 'Übungen, die abstürzen')
+def t_ueberspringen(a):
+    "Letzten Satz überspringen beendet ohne Rückfrage, Knöpfe im Weiß-Stil lesbar"
+    a.js("()=>startWorkout('push')"); a.w(700); a.js("()=>{document.documentElement.dataset.acc='weiss';finishAsk()}"); a.w(600)
+    bad = a.js("()=>[...document.querySelectorAll('#modal .m-btn')].filter(b=>{const s=getComputedStyle(b),n=c=>c.match(/[\\d.]+/g).slice(0,3).reduce((x,y)=>x+ +y,0);return Math.abs(n(s.color)-n(s.backgroundColor))<200}).map(b=>b.innerText)"); eq(bad, [], 'unlesbare Knöpfe')
+    a.js("()=>closeModal()"); a.w(700); a.js("()=>{const e=AW(S.active).exercises;e.forEach((x,i)=>S.active.ex[x.id].sets.forEach((s,j,l)=>{if(i<e.length-1||j<l.length-1)s.done=true}));openEx(e.at(-1).id)}"); a.w(700)
+    n = a.js('()=>S.history.length'); a.tap('#exsheet [data-act=skipSet]', 0, 1800); eq(a.js("()=>[!!S.active,S.history.length,S.history[0].exercises.at(-1).sets.length]"), [False, n + 1, 2], 'nach dem Überspringen')
 def t_offline(a):
     "Ohne Netz trainieren und danach abgleichen"
     a.off = True; a.js("()=>startWorkout('pull')"); a.w(700); a.js("()=>openEx('lz')"); a.w(700); a.tap('#exsheet .chk[data-act=check][data-i="0"]', 0, 900)
